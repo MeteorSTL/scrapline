@@ -2,11 +2,12 @@
   'use strict';
 
   const S = globalThis.SCRAPLINE = globalThis.SCRAPLINE || {};
-  const STEEL = ['#a8a89a', '#626c65', '#303b3a'];
-  const BRASS = ['#f5c972', '#a7733c', '#564936'];
-  const TEAL = ['#75bfb1', '#397f77', '#263f40'];
-  const CARGO = ['#f2ba67', '#ab692c', '#5b4630'];
-  const INK = '#131b1e';
+  const STEEL = ['#e2e2d1', '#8f9d9d', '#3c5258'];
+  const BRASS = ['#ffdb87', '#bd8245', '#514138'];
+  const TEAL = ['#a9e2cf', '#4ca694', '#2a5757'];
+  const TIMBER = ['#f5cc8f', '#ac703c', '#613f2d'];
+  const CARGO = ['#ffe194', '#e69d43', '#7c4e28'];
+  const INK = '#142027';
   const TAU = Math.PI * 2;
 
   function segment(ctx, color, width, x1, y1, x2, y2) {
@@ -31,7 +32,7 @@
   }
 
   function bolt(ctx, x, y, r) {
-    circle(ctx, x, y, r, '#b1ae94', '#242c2b');
+    circle(ctx, x, y, r, '#d9ceaa', '#242c2b');
     segment(ctx, '#49524b', .75, x - r * .45, y + r * .45, x + r * .45, y - r * .45);
   }
 
@@ -65,16 +66,16 @@
     ctx.fillStyle = coating(ctx, h, colors);
     ctx.fill();
     ctx.strokeStyle = INK;
-    ctx.lineWidth = Math.min(2, h * .18);
+    ctx.lineWidth = Math.min(3.2, Math.max(1.05, h * .23));
     ctx.stroke();
     if (h < 7 || w < 10) return;
-    segment(ctx, '#fff0cd65', 1, -w / 2 + cut + 1, -h / 2 + 1.5, w / 2 - cut - 1, -h / 2 + 1.5);
-    segment(ctx, '#11191c8c', 1, -w / 2 + cut + 1, h / 2 - 1.5, w / 2 - cut - 1, h / 2 - 1.5);
+    segment(ctx, '#fff6d9bd', 1.35, -w / 2 + cut + 1, -h / 2 + 2, w / 2 - cut - 1, -h / 2 + 2);
+    segment(ctx, '#192429bd', 1.35, -w / 2 + cut + 1, h / 2 - 2, w / 2 - cut - 1, h / 2 - 2);
   }
 
   function drawBeam(ctx, w, h, type) {
     const wood = type === 'plank';
-    const palette = wood ? ['#d4a871', '#926a43', '#57412e'] : type === 'plate' ? TEAL : STEEL;
+    const palette = wood ? TIMBER : type === 'plate' ? TEAL : STEEL;
     shell(ctx, w, h, palette);
     if (w < 17 || h < 7) return;
     const trim = Math.min(12, h * .56, w * .15);
@@ -82,16 +83,16 @@
     if (wood) {
       for (let i = 1; i <= 3; i++) {
         const y = (i / 4 - .5) * h;
-        segment(ctx, i === 2 ? '#e8b57a8f' : '#3f2d1c8c', .8, -w / 2 + trim, y, w / 2 - trim, y + (i % 2 ? 1 : -1));
+        segment(ctx, i === 2 ? '#ffda96b8' : '#4e2e208c', 1.2, -w / 2 + trim, y, w / 2 - trim, y + (i % 2 ? 1 : -1));
       }
     } else {
-      ctx.fillStyle = type === 'plate' ? '#204e4d80' : '#1d2b2c86';
+      ctx.fillStyle = type === 'plate' ? '#214f4dc0' : '#253a47b8';
       ctx.fillRect(-w / 2 + trim, -h / 2 + inset, w - trim * 2, h - inset * 2);
       const bays = Math.min(12, Math.max(1, Math.round(w / 30)));
       for (let i = 0; i < bays; i++) {
         const x = -w / 2 + trim + (w - 2 * trim) * i / bays;
         const end = -w / 2 + trim + (w - 2 * trim) * (i + 1) / bays;
-        segment(ctx, '#b7b7a568', 1, x, h / 2 - inset, end, -h / 2 + inset);
+        segment(ctx, '#d6ddcfb2', 1.35, x, h / 2 - inset, end, -h / 2 + inset);
       }
     }
     bolt(ctx, -w / 2 + trim / 2 + 1, 0, Math.min(2.4, h * .16));
@@ -100,16 +101,16 @@
 
   function drawWheel(ctx, r) {
     const tire = ctx.createLinearGradient(-r * .8, -r, r * .8, r);
-    tire.addColorStop(0, '#5a6060');
-    tire.addColorStop(.4, '#343c3d');
-    tire.addColorStop(1, '#20292b');
-    circle(ctx, 0, 0, r, tire, '#11171a', Math.min(2, r * .24));
+    tire.addColorStop(0, '#687275');
+    tire.addColorStop(.4, '#3f4a50');
+    tire.addColorStop(1, '#20282e');
+    circle(ctx, 0, 0, r, tire, '#11181d', Math.min(3.4, r * .25));
     if (r < 5) return;
     const treads = Math.max(8, Math.min(28, Math.floor(r * 1.17)));
     for (let i = 0; i < treads; i++) {
       ctx.save();
       ctx.rotate(i * TAU / treads);
-      segment(ctx, i % 2 ? '#171f21' : '#7980808c', Math.max(1, r * .055), -r * .08, -r * .98, r * .11, -r * .80);
+      segment(ctx, i % 2 ? '#141c21' : '#b2bbb692', Math.max(1.35, r * .066), -r * .08, -r * .98, r * .11, -r * .80);
       ctx.restore();
     }
     circle(ctx, 0, 0, r * .71, '#202a2c', '#7a827a');
@@ -144,16 +145,16 @@
 
   function drawCrate(ctx, w, h, tag) {
     const marked = tag === 'cargo';
-    shell(ctx, w, h, marked ? CARGO : tag === 'target' ? BRASS : ['#c0a579', '#806f57', '#4f493e']);
+    shell(ctx, w, h, marked ? CARGO : tag === 'target' ? BRASS : TIMBER);
     if (w < 13 || h < 13) return;
     const inset = Math.max(2, Math.min(w, h) * .16);
-    ctx.fillStyle = '#2c211b7e';
+    ctx.fillStyle = '#3a291fc9';
     ctx.fillRect(-w / 2 + inset, -h / 2 + inset, w - inset * 2, h - inset * 2);
-    ctx.strokeStyle = '#e4b36f81';
-    ctx.lineWidth = 1;
+    ctx.strokeStyle = '#ffe0a5ad';
+    ctx.lineWidth = 1.4;
     ctx.strokeRect(-w / 2 + inset, -h / 2 + inset, w - inset * 2, h - inset * 2);
     if (marked && w > 23) {
-      stripes(ctx, -w / 2 + inset, -h * .17, w - inset * 2, h * .34, ['#eeb565', '#4a352c']);
+      stripes(ctx, -w / 2 + inset, -h * .17, w - inset * 2, h * .34, ['#ffd17a', '#4a352c']);
       ctx.fillStyle = '#2d2923';
       ctx.fillRect(-w * .17, -h * .18, w * .34, h * .36);
       ctx.fillStyle = '#ffdf9a';
@@ -162,8 +163,8 @@
       ctx.textBaseline = 'middle';
       ctx.fillText('◆', 0, 0);
     } else {
-      segment(ctx, '#b69a6d', Math.max(2, inset * .65), -w / 2 + inset, h / 2 - inset, w / 2 - inset, -h / 2 + inset);
-      segment(ctx, '#b69a6d', Math.max(2, inset * .65), -w / 2 + inset, -h / 2 + inset, w / 2 - inset, h / 2 - inset);
+      segment(ctx, '#f3c480', Math.max(2, inset * .70), -w / 2 + inset, h / 2 - inset, w / 2 - inset, -h / 2 + inset);
+      segment(ctx, '#f3c480', Math.max(2, inset * .70), -w / 2 + inset, -h / 2 + inset, w / 2 - inset, h / 2 - inset);
     }
     for (const x of [-w / 2 + inset / 2, w / 2 - inset / 2]) {
       bolt(ctx, x, -h / 2 + inset / 2, Math.min(2.3, inset * .31));

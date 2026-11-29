@@ -71,6 +71,16 @@
     focus();
   }
 
+  function fitCurrentRig() {
+    const parts = game.physics
+      ? [...game.physics.bodies.values()].map(body => {
+        const { x, y } = body.getPosition();
+        return { ...body.getUserData(), x, y, angle: body.getAngle() };
+      })
+      : [...game.mission.props, ...editor.design.parts];
+    if (!camera.fitRig(parts)) camera.fit(game.mission);
+  }
+
   function action(name) {
     if (name === 'run' || name === 'pause') {
       if (name === 'pause' && game.mode === 'build') return;
@@ -79,7 +89,8 @@
       return;
     }
     if (name === 'reset') return reset();
-    if (name === 'fit') return camera.fit(game.mission);
+    if (name === 'fit') return fitCurrentRig();
+    if (name === 'fitSite') return camera.fit(game.mission);
     if (name === 'stress') stress = !stress;
     if (name === 'grid') {
       prefs.grid = !prefs.grid;
@@ -101,12 +112,15 @@
     const dialog = byId('utility-dialog');
     const area = byId('utility-content');
     byId('utility-title').textContent = 'Yard demo rigs';
-    area.replaceChildren(element('p', 'Demos open in the proving yard so you can test and rebuild them.'));
+    area.replaceChildren(element('p', 'Load a rig to run it, take it apart, or rebuild it.'));
     const list = element('div', '', 'sandbox-list');
     for (const demo of S.demos) {
       list.append(button(demo.name + ' · ' + demo.description, () => {
         dialog.close();
-        load(sandboxes[0], demo.design);
+        stress = demo.stress ?? stress;
+        const range = sandboxes.find(mission => mission.id === demo.missionId) ?? sandboxes[0];
+        load({ ...range, name: demo.name, subtitle: demo.description }, demo.design);
+        if (demo.fitRig) fitCurrentRig();
         notify(demo.controls || demo.hint || 'Use the field manual to check the control groups.');
       }, 'contract-button'));
     }

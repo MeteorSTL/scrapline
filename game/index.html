@@ -48,7 +48,7 @@
       <div id="notice" class="notice" role="status" hidden></div>
       <div class="stage-caption">
         <span id="tool-guide"></span>
-        <button id="fit" title="Fit work area (H)">Fit view</button>
+        <button id="fit" title="Fit machinery (H) · Shift-click for site overview">Fit rig</button>
       </div>
     </section>
 
@@ -109,8 +109,12 @@
     <div id="utility-content"></div>
   </dialog>
 
-  <dialog id="result-dialog" class="result-dialog">
-    <div class="dialog-heading"><div><p id="result-kicker" class="eyebrow"></p><h2 id="result-title"></h2></div><button id="close-result" class="dismiss" aria-label="Close field report">×</button></div>
+  <dialog id="result-dialog" class="result-dialog" aria-labelledby="result-title">
+    <div class="dialog-heading">
+      <div><p id="result-kicker" class="eyebrow"></p><h2 id="result-title"></h2></div>
+      <span id="result-stars" class="report-stars" role="img" hidden></span>
+      <button id="close-result" class="dismiss" aria-label="Close field report">×</button>
+    </div>
     <div id="result-content"></div>
     <div class="dialog-actions">
       <button id="result-build">Return to build</button><button id="result-next" class="primary-button">Next contract</button>

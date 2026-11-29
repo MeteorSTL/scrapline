@@ -74,10 +74,76 @@
     })
   ]);
 
+  function buildScrapTower() {
+    const rig = design('SCRAP TOWER');
+    const left = 1.65;
+    const right = 6.10;
+    const center = (left + right) / 2;
+    const storyHeight = 1.84;
+    for (let story = 0; story < 5; story++) {
+      const prefix = 'tower-' + (story + 1);
+      const y = story * storyHeight;
+      const deckY = y + storyHeight;
+      const west = prefix + '-west';
+      const east = prefix + '-east';
+      const deck = prefix + '-deck';
+      const brace = prefix + '-brace';
+      const floor = story > 0 ? 'tower-' + story + '-deck' : 'ground';
+      const upperStories = 4 - story;
+      const braceX = story % 2 ? right : left;
+      const braceAngle = Math.atan2(1.4, right - left - .38) * (story % 2 ? -1 : 1);
+      const crateX = story % 2 ? right - .84 : left + .84;
+      rig.parts.push(
+        part(west, 'beam', left, y + .88, { length: 1.75, height: .31 }, { angle: Math.PI / 2, tag: 'target' }),
+        part(east, 'beam', right, y + .88, { length: 1.75, height: .31 }, { angle: Math.PI / 2, tag: 'target' }),
+        part(deck, 'plate', center, deckY, { length: 4.92, height: .22 }, { tag: 'target' }),
+        part(brace, 'plank', center, y + .89, { length: 4.28, height: .18 }, { angle: braceAngle, tag: 'target' }),
+        part(prefix + '-load', 'crate', crateX, deckY + .51, { size: .78 }, { tag: 'target' }),
+      );
+      rig.joints.push(
+        joint(west + '-foot', 'weld', west, floor, left, y + .08, { strength: 178 + 104 * upperStories }),
+        joint(east + '-foot', 'weld', east, floor, right, y + .08, { strength: 195 + 108 * upperStories }),
+        joint(west + '-cap', 'weld', west, deck, left, deckY - .09, { strength: 138 + 102 * upperStories }),
+        joint(east + '-cap', 'weld', east, deck, right, deckY - .09, { strength: 157 + 107 * upperStories }),
+        joint(brace + '-foot', 'weld', brace, story % 2 ? east : west, braceX, y + .23, { strength: 130 + 10 * upperStories }),
+        joint(brace + '-cap', 'weld', brace, deck, story % 2 ? left : right, deckY - .2, { strength: 126 + 15 * upperStories }),
+        joint(prefix + '-strap', 'weld', prefix + '-load', deck, crateX, deckY + .13, { strength: 104 }),
+      );
+    }
+
+    const cab = 'tower-ram-bed';
+    const truckX = -8.8;
+    const axleY = .84;
+    const bedY = 1.80;
+    rig.parts.push(
+      part(cab, 'beam', truckX, bedY, { length: 4.72, height: .47 }),
+      part('tower-ram-rear', 'wheel', truckX - 1.62, axleY, { radius: .84 }),
+      part('tower-ram-front', 'wheel', truckX + 1.62, axleY, { radius: .84 }),
+      part('tower-ram-ballast', 'weight', truckX - 1.25, bedY + .60, { size: .73, mass: 15 }),
+      part('tower-ram-cab', 'plate', truckX, bedY + .66, { length: 1.16, height: .83 }),
+      part('tower-ram-boom', 'beam', truckX + 2.49, 1.98, { length: 2.05, height: .29 }),
+      part('tower-ram-head', 'weight', truckX + 3.62, 1.52, { size: 1.12, mass: 16 }),
+    );
+    for (const [label, x] of [['rear', truckX - 1.62], ['front', truckX + 1.62]]) {
+      rig.joints.push(joint('tower-ram-' + label + '-drive', 'motor', 'tower-ram-' + label, cab, x, axleY, {
+        strength: 1600, group: 'AD', params: { speed: 10.5, torque: 185, brake: true },
+      }));
+    }
+    rig.joints.push(
+      joint('tower-ram-ballast-pin', 'weld', 'tower-ram-ballast', cab, truckX - 1.25, bedY + .23, { strength: 850 }),
+      joint('tower-ram-cab-pin', 'weld', 'tower-ram-cab', cab, truckX, bedY + .23, { strength: 850 }),
+      joint('tower-ram-boom-pin', 'weld', 'tower-ram-boom', cab, truckX + 1.85, 1.95, { strength: 2100 }),
+      joint('tower-ram-ram-pin', 'weld', 'tower-ram-head', 'tower-ram-boom', truckX + 3.36, 2.0, { strength: 2300 }),
+    );
+    return rig;
+  }
+
   S.demos = [
     demo('field_hauler', fieldHauler.name, 'A two-axle cart with a secured work crate.', fieldHauler, 'Hold D for forward, A for reverse.'),
     demo('dune_runner', suspensionRig.name, 'Guided spring travel keeps a driven wheel at each end.', suspensionRig, 'Drive with A and D. Try the berm east of the test pad.'),
     demo('pendulum_breaker', breakerRig.name, 'A motor swings a weight into a welded test frame.', breakerRig, 'Hold E toward the test frame or Q to swing back.'),
-    demo('cantilever_crane', recoveryCrane.name, 'A rope sling hangs from a pivoting, counterweighted jib.', recoveryCrane, 'Use E to raise the jib, Q to lower it.')
+    demo('cantilever_crane', recoveryCrane.name, 'A rope sling hangs from a pivoting, counterweighted jib.', recoveryCrane, 'Use E to raise the jib, Q to lower it.'),
+    { ...demo('scrap_tower', 'SCRAP TOWER', 'Drive a motor ram into a five-story scrap tower.', buildScrapTower(),
+      'Simulate, then hold D. Keep pushing through the tower’s base.', 'sandbox_foundry'), stress: true, fitRig: true },
   ];
 }());

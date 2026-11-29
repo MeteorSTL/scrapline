@@ -24,7 +24,10 @@
     let toolSignature = '';
     let inspectorSignature = '';
     const controls = ['undo', 'redo', 'grid', 'reset', 'run', 'stress', 'fit'];
-    for (const id of controls) byId(id).addEventListener('click', () => { action(id); inputFocus(); });
+    for (const id of controls) byId(id).addEventListener('click', event => {
+      action(id === 'fit' && event.shiftKey ? 'fitSite' : id);
+      inputFocus();
+    });
     byId('speed').addEventListener('change', event => { game.speed = Number(event.target.value); inputFocus(); });
     byId('hint').addEventListener('click', () => {
       hint = (hint + 1) % (game.mission.hints.length + 1);

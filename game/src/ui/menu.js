@@ -28,7 +28,8 @@
     ['W / S', 'Operate the extension group'],
     ['Q / E', 'Operate the auxiliary group'],
     ['F / G', 'Toggle Stress Vision or grid snapping'],
-    ['R / H', 'Return to build or fit the work area'],
+    ['R / H', 'Return to build or fit the machinery'],
+    ['Shift+H', 'Fit the entire work site'],
   ];
 
   S.dom = { byId, element, button };

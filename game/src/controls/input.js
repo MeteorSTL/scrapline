@@ -31,7 +31,7 @@
       } else if (shortcuts[code] && !(code === 'Tab' && (event.shiftKey || event.target.closest('button, a, summary')))
         && !(code === 'Space' && event.target.closest('button, summary'))) {
         event.preventDefault();
-        callbacks.action(shortcuts[code]);
+        callbacks.action(code === 'KeyH' && event.shiftKey ? 'fitSite' : shortcuts[code]);
       }
     });
     window.addEventListener('keyup', event => keys.delete(event.code));

@@ -136,121 +136,121 @@
       invalidGlow: '#e5483b',
     }),
 
-    // Five wasteland environment themes
+    // Five wasteland environment themes (bright warm daylight/dusk skies + desaturated far ridges so dark steel rigs pop)
     themes: Object.freeze({
       proving_ground: Object.freeze({
         id: 'proving_ground',
         label: 'Proving Ground',
-        skyTop: '#162028',
-        skyMid: '#243540',
-        skyHorizon: '#485554',
-        sunCore: '#f2d99d',
-        sunGlow: 'rgba(242, 207, 132, 0.16)',
+        skyTop: '#8aa4aa',
+        skyMid: '#dfc498',
+        skyHorizon: '#f4ddb2',
+        sunCore: '#fff9e6',
+        sunGlow: 'rgba(255, 232, 168, 0.42)',
         sunX: 0.74,
-        sunY: 0.25,
-        cloudColor: 'rgba(176, 196, 204, 0.08)',
-        farRidge: '#222e36',
-        midRidge: '#2b363c',
-        nearRidge: '#1f282e',
-        structureFar: '#27343d',
-        structureMid: '#212b31',
-        accentLight: 'rgba(63, 208, 180, 0.38)',
-        hazeTop: 'rgba(72, 85, 84, 0.0)',
-        hazeBottom: 'rgba(34, 46, 52, 0.42)',
-        dustColor: 'rgba(216, 232, 228, 0.22)',
-        gridTint: 'rgba(63, 208, 180, 0.055)',
+        sunY: 0.22,
+        cloudColor: 'rgba(255, 246, 224, 0.28)',
+        farRidge: '#c6b69d',
+        midRidge: '#b1a089',
+        nearRidge: '#9c8b75',
+        structureFar: '#b8a892',
+        structureMid: '#a3937e',
+        accentLight: 'rgba(229, 130, 36, 0.65)',
+        hazeTop: 'rgba(244, 221, 178, 0.0)',
+        hazeBottom: 'rgba(245, 223, 182, 0.50)',
+        dustColor: 'rgba(255, 245, 218, 0.38)',
+        gridTint: 'rgba(56, 78, 84, 0.11)',
       }),
 
       desert: Object.freeze({
         id: 'desert',
         label: 'Scrap Wastes',
-        skyTop: '#2a2422',
-        skyMid: '#594232',
-        skyHorizon: '#9e754d',
-        sunCore: '#fce09b',
-        sunGlow: 'rgba(247, 196, 102, 0.22)',
+        skyTop: '#a4b2ac',
+        skyMid: '#e6be82',
+        skyHorizon: '#f8e0ae',
+        sunCore: '#fffbe8',
+        sunGlow: 'rgba(255, 225, 145, 0.48)',
         sunX: 0.68,
-        sunY: 0.28,
-        cloudColor: 'rgba(235, 196, 145, 0.10)',
-        farRidge: '#694d38',
-        midRidge: '#523b2c',
-        nearRidge: '#3b2a20',
-        structureFar: '#594030',
-        structureMid: '#433024',
-        accentLight: 'rgba(245, 197, 66, 0.35)',
-        hazeTop: 'rgba(158, 117, 77, 0.0)',
-        hazeBottom: 'rgba(84, 59, 40, 0.44)',
-        dustColor: 'rgba(240, 206, 152, 0.26)',
-        gridTint: 'rgba(242, 193, 78, 0.035)',
+        sunY: 0.24,
+        cloudColor: 'rgba(255, 242, 210, 0.26)',
+        farRidge: '#cfb38e',
+        midRidge: '#bc9e79',
+        nearRidge: '#a78865',
+        structureFar: '#c2a683',
+        structureMid: '#ae9170',
+        accentLight: 'rgba(232, 152, 36, 0.60)',
+        hazeTop: 'rgba(248, 224, 174, 0.0)',
+        hazeBottom: 'rgba(248, 224, 174, 0.54)',
+        dustColor: 'rgba(255, 243, 210, 0.42)',
+        gridTint: 'rgba(110, 78, 42, 0.09)',
       }),
 
       canyon: Object.freeze({
         id: 'canyon',
         label: 'Fractured Canyon',
-        skyTop: '#211c24',
-        skyMid: '#4a2f2b',
-        skyHorizon: '#8a523c',
-        sunCore: '#f6c38d',
-        sunGlow: 'rgba(235, 145, 92, 0.20)',
+        skyTop: '#8f8896',
+        skyMid: '#e2a373',
+        skyHorizon: '#f6cfa0',
+        sunCore: '#fff4dc',
+        sunGlow: 'rgba(255, 198, 132, 0.44)',
         sunX: 0.30,
-        sunY: 0.26,
-        cloudColor: 'rgba(219, 156, 126, 0.09)',
-        farRidge: '#57352c',
-        midRidge: '#412621',
-        nearRidge: '#2e1b18',
-        structureFar: '#4c2d26',
-        structureMid: '#37201c',
-        accentLight: 'rgba(240, 138, 60, 0.38)',
-        hazeTop: 'rgba(138, 82, 60, 0.0)',
-        hazeBottom: 'rgba(66, 36, 30, 0.46)',
-        dustColor: 'rgba(235, 174, 138, 0.22)',
-        gridTint: 'rgba(240, 138, 60, 0.035)',
+        sunY: 0.23,
+        cloudColor: 'rgba(255, 232, 206, 0.26)',
+        farRidge: '#c59f88',
+        midRidge: '#b18a74',
+        nearRidge: '#9a7562',
+        structureFar: '#b8927c',
+        structureMid: '#a37e69',
+        accentLight: 'rgba(235, 120, 48, 0.62)',
+        hazeTop: 'rgba(246, 207, 160, 0.0)',
+        hazeBottom: 'rgba(244, 204, 158, 0.50)',
+        dustColor: 'rgba(255, 236, 208, 0.36)',
+        gridTint: 'rgba(112, 66, 48, 0.09)',
       }),
 
       industrial: Object.freeze({
         id: 'industrial',
         label: 'Rustworks Sector',
-        skyTop: '#171b1f',
-        skyMid: '#2d3338',
-        skyHorizon: '#594a3d',
-        sunCore: '#e8b97a',
-        sunGlow: 'rgba(218, 146, 78, 0.16)',
+        skyTop: '#8d989b',
+        skyMid: '#d5bea0',
+        skyHorizon: '#edd4b0',
+        sunCore: '#fff6df',
+        sunGlow: 'rgba(250, 214, 156, 0.38)',
         sunX: 0.78,
-        sunY: 0.32,
-        cloudColor: 'rgba(158, 150, 142, 0.10)',
-        farRidge: '#2c3034',
-        midRidge: '#23272b',
-        nearRidge: '#1a1e22',
-        structureFar: '#272b30',
-        structureMid: '#1f2328',
-        accentLight: 'rgba(229, 72, 59, 0.55)',
-        hazeTop: 'rgba(89, 74, 61, 0.0)',
-        hazeBottom: 'rgba(38, 34, 32, 0.48)',
-        dustColor: 'rgba(214, 188, 160, 0.20)',
-        gridTint: 'rgba(63, 208, 180, 0.035)',
+        sunY: 0.26,
+        cloudColor: 'rgba(248, 238, 220, 0.25)',
+        farRidge: '#bab0a2',
+        midRidge: '#a59b8e',
+        nearRidge: '#8f867a',
+        structureFar: '#afa598',
+        structureMid: '#9a9083',
+        accentLight: 'rgba(229, 72, 59, 0.72)',
+        hazeTop: 'rgba(237, 212, 176, 0.0)',
+        hazeBottom: 'rgba(236, 212, 178, 0.52)',
+        dustColor: 'rgba(252, 240, 216, 0.34)',
+        gridTint: 'rgba(64, 78, 82, 0.10)',
       }),
 
       ruins: Object.freeze({
         id: 'ruins',
         label: 'Iron Ruins',
-        skyTop: '#1d2022',
-        skyMid: '#3a3b39',
-        skyHorizon: '#6b6255',
-        sunCore: '#e3d5b8',
-        sunGlow: 'rgba(215, 200, 172, 0.15)',
+        skyTop: '#96a09c',
+        skyMid: '#d9cbb0',
+        skyHorizon: '#efe3c8',
+        sunCore: '#fff9ea',
+        sunGlow: 'rgba(250, 236, 198, 0.36)',
         sunX: 0.26,
-        sunY: 0.29,
-        cloudColor: 'rgba(182, 176, 164, 0.10)',
-        farRidge: '#3c3a37',
-        midRidge: '#2f2d2a',
-        nearRidge: '#22211f',
-        structureFar: '#363431',
-        structureMid: '#292725',
-        accentLight: 'rgba(242, 193, 78, 0.34)',
-        hazeTop: 'rgba(107, 98, 85, 0.0)',
-        hazeBottom: 'rgba(46, 42, 38, 0.48)',
-        dustColor: 'rgba(216, 208, 194, 0.22)',
-        gridTint: 'rgba(232, 224, 212, 0.03)',
+        sunY: 0.24,
+        cloudColor: 'rgba(252, 246, 232, 0.26)',
+        farRidge: '#bfb7a6',
+        midRidge: '#aba393',
+        nearRidge: '#948c7d',
+        structureFar: '#b5ad9c',
+        structureMid: '#9f9788',
+        accentLight: 'rgba(226, 160, 44, 0.58)',
+        hazeTop: 'rgba(239, 227, 200, 0.0)',
+        hazeBottom: 'rgba(238, 226, 200, 0.54)',
+        dustColor: 'rgba(252, 246, 230, 0.34)',
+        gridTint: 'rgba(78, 76, 68, 0.09)',
       }),
     }),
   });
@@ -320,20 +320,54 @@
 
   function drawCloudBands(ctx, width, height, theme, timeSec) {
     ctx.save();
-    ctx.fillStyle = theme.cloudColor;
-    const drift = timeSec * 5.5;
-    for (let i = 0; i < 5; i += 1) {
-      const span = width + 420;
+    const drift = timeSec * 5.0;
+    for (let i = 0; i < 6; i += 1) {
+      const span = width + 480;
       const baseOffset = hash1D(i + 1, 7) * span;
-      const cx = ((baseOffset + drift * (0.45 + i * 0.14)) % span) - 210;
-      const cy = height * (0.11 + i * 0.075);
-      const bandW = 190 + hash1D(i + 3, 19) * 210;
-      const bandH = 14 + hash1D(i + 5, 29) * 18;
+      const cx = ((baseOffset + drift * (0.4 + i * 0.12)) % span) - 240;
+      const cy = height * (0.09 + i * 0.068);
+      const bandW = 210 + hash1D(i + 3, 19) * 230;
+      const bandH = 12 + hash1D(i + 5, 29) * 14;
+
+      const cloudGrad = ctx.createLinearGradient(cx - bandW, cy, cx + bandW, cy);
+      cloudGrad.addColorStop(0, 'rgba(255, 248, 232, 0)');
+      cloudGrad.addColorStop(0.28, theme.cloudColor);
+      cloudGrad.addColorStop(0.72, theme.cloudColor);
+      cloudGrad.addColorStop(1, 'rgba(255, 248, 232, 0)');
+      ctx.fillStyle = cloudGrad;
 
       ctx.beginPath();
       ctx.ellipse(cx, cy, bandW, bandH, 0, 0, Math.PI * 2);
-      ctx.ellipse(cx + bandW * 0.42, cy + 4, bandW * 0.62, bandH * 0.72, 0, 0, Math.PI * 2);
-      ctx.ellipse(cx - bandW * 0.36, cy + 3, bandW * 0.55, bandH * 0.65, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx + bandW * 0.34, cy + 3, bandW * 0.56, bandH * 0.72, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx - bandW * 0.32, cy + 2, bandW * 0.48, bandH * 0.65, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawSunbeams(ctx, width, height, sunX, sunY, theme) {
+    ctx.save();
+    const beamLen = Math.hypot(width, height) * 0.95;
+    const baseAngle = sunX > width * 0.5 ? Math.PI * 0.68 : Math.PI * 0.32;
+    const offsets = [-0.26, -0.09, 0.08, 0.24];
+
+    for (let i = 0; i < offsets.length; i += 1) {
+      const angle = baseAngle + offsets[i];
+      const spread = 0.065 + (i % 2) * 0.03;
+      const endX = sunX + Math.cos(angle) * beamLen;
+      const endY = sunY + Math.sin(angle) * beamLen;
+      const grad = ctx.createLinearGradient(sunX, sunY, endX, endY);
+      grad.addColorStop(0, theme.sunGlow);
+      grad.addColorStop(0.55, 'rgba(255, 242, 206, 0.04)');
+      grad.addColorStop(1, 'rgba(255, 242, 206, 0)');
+
+      ctx.globalAlpha = 0.22;
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(sunX, sunY);
+      ctx.lineTo(sunX + Math.cos(angle - spread) * beamLen, sunY + Math.sin(angle - spread) * beamLen);
+      ctx.lineTo(sunX + Math.cos(angle + spread) * beamLen, sunY + Math.sin(angle + spread) * beamLen);
+      ctx.closePath();
       ctx.fill();
     }
     ctx.restore();
@@ -342,32 +376,34 @@
   function drawSkyLayer(ctx, width, height, theme, timeSec) {
     const skyGrad = ctx.createLinearGradient(0, 0, 0, height);
     skyGrad.addColorStop(0, theme.skyTop);
-    skyGrad.addColorStop(0.54, theme.skyMid);
+    skyGrad.addColorStop(0.46, theme.skyMid);
     skyGrad.addColorStop(1, theme.skyHorizon);
     ctx.fillStyle = skyGrad;
     ctx.fillRect(0, 0, width, height);
 
     const sunX = width * theme.sunX;
     const sunY = height * theme.sunY;
-    const glowRadius = Math.max(width, height) * 0.34;
+    const glowRadius = Math.max(width, height) * 0.42;
 
-    const halo = ctx.createRadialGradient(sunX, sunY, 4, sunX, sunY, glowRadius);
-    halo.addColorStop(0, theme.sunGlow);
-    halo.addColorStop(0.45, theme.sunGlow);
-    halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    const halo = ctx.createRadialGradient(sunX, sunY, 6, sunX, sunY, glowRadius);
+    halo.addColorStop(0, theme.sunCore);
+    halo.addColorStop(0.24, theme.sunGlow);
+    halo.addColorStop(1, 'rgba(255, 240, 200, 0)');
     ctx.fillStyle = halo;
     ctx.fillRect(0, 0, width, height);
 
-    const discRadius = Math.min(width, height) * (theme.id === 'desert' ? 0.052 : 0.036);
-    const discGrad = ctx.createRadialGradient(sunX, sunY, 0, sunX, sunY, discRadius * 1.45);
+    drawSunbeams(ctx, width, height, sunX, sunY, theme);
+
+    const discRadius = Math.min(width, height) * (theme.id === 'desert' ? 0.056 : 0.044);
+    const discGrad = ctx.createRadialGradient(sunX, sunY, 0, sunX, sunY, discRadius * 1.55);
     discGrad.addColorStop(0, theme.sunCore);
-    discGrad.addColorStop(0.65, theme.sunGlow);
-    discGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    discGrad.addColorStop(0.6, theme.sunGlow);
+    discGrad.addColorStop(1, 'rgba(255, 245, 215, 0)');
     ctx.save();
-    ctx.globalAlpha = theme.id === 'industrial' || theme.id === 'ruins' ? 0.42 : 0.68;
+    ctx.globalAlpha = theme.id === 'industrial' || theme.id === 'ruins' ? 0.68 : 0.88;
     ctx.fillStyle = discGrad;
     ctx.beginPath();
-    ctx.arc(sunX, sunY, discRadius * 1.45, 0, Math.PI * 2);
+    ctx.arc(sunX, sunY, discRadius * 1.55, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
 
@@ -771,12 +807,12 @@
   function drawCameraVignette(ctx, width, height) {
     const cx = width * 0.5;
     const cy = height * 0.5;
-    const innerR = Math.min(width, height) * 0.42;
-    const outerR = Math.hypot(width, height) * 0.58;
+    const innerR = Math.min(width, height) * 0.52;
+    const outerR = Math.hypot(width, height) * 0.62;
 
     const vignette = ctx.createRadialGradient(cx, cy, innerR, cx, cy, outerR);
-    vignette.addColorStop(0, 'rgba(0, 0, 0, 0)');
-    vignette.addColorStop(1, 'rgba(7, 9, 11, 0.34)');
+    vignette.addColorStop(0, 'rgba(42, 30, 20, 0)');
+    vignette.addColorStop(1, 'rgba(42, 30, 20, 0.14)');
     ctx.fillStyle = vignette;
     ctx.fillRect(0, 0, width, height);
   }
@@ -1398,21 +1434,21 @@
   }
 
   function drawDropZone(ctx, x, y, w, h, timeSec) {
-    const pulse = 0.72 + 0.28 * Math.sin(timeSec * 3.0);
+    const pulse = 0.78 + 0.22 * Math.sin(timeSec * 3.0);
     ctx.save();
-    ctx.fillStyle = PALETTE.parts.goalZoneFill;
+    ctx.fillStyle = 'rgba(20, 26, 30, 0.24)';
     ctx.fillRect(x, y, w, h);
 
-    ctx.strokeStyle = PALETTE.parts.goalZoneStroke;
+    ctx.strokeStyle = '#c97a10';
     ctx.globalAlpha = pulse;
-    ctx.lineWidth = 1.4;
+    ctx.lineWidth = 1.6;
     ctx.setLineDash([4, 3]);
     ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
     ctx.setLineDash([]);
 
-    ctx.globalAlpha = 0.9;
+    ctx.globalAlpha = 0.95;
     ctx.fillStyle = PALETTE.amber;
-    ctx.fillRect(x, y + h - 3, w, 3);
+    ctx.fillRect(x, y + h - 3.5, w, 3.5);
     ctx.restore();
   }
 
@@ -1491,10 +1527,18 @@
 
   function drawFlowArrow(ctx, x1, y1, x2, y2, color, timeSec) {
     ctx.save();
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 1.6;
     ctx.setLineDash([5, 4]);
     ctx.lineDashOffset = -timeSec * 18;
+    // Subtle dark casing so dashed vectors stay sharp over bright warm skies
+    ctx.strokeStyle = 'rgba(18, 24, 28, 0.55)';
+    ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.7;
     ctx.beginPath();
     ctx.moveTo(x1, y1);
     ctx.lineTo(x2, y2);
@@ -1502,14 +1546,17 @@
     ctx.setLineDash([]);
 
     const angle = Math.atan2(y2 - y1, x2 - x1);
-    const head = 5.5;
+    const head = 6.2;
     ctx.fillStyle = color;
+    ctx.strokeStyle = 'rgba(18, 24, 28, 0.75)';
+    ctx.lineWidth = 1.1;
     ctx.beginPath();
     ctx.moveTo(x2, y2);
     ctx.lineTo(x2 - Math.cos(angle - 0.55) * head, y2 - Math.sin(angle - 0.55) * head);
     ctx.lineTo(x2 - Math.cos(angle + 0.55) * head, y2 - Math.sin(angle + 0.55) * head);
     ctx.closePath();
     ctx.fill();
+    ctx.stroke();
     ctx.restore();
   }
 
@@ -1689,10 +1736,17 @@
     drawDropZone(ctx, w * 0.57, groundY - h * 0.24, w * 0.30, h * 0.24, timeSec);
 
     ctx.save();
-    ctx.strokeStyle = PALETTE.teal;
-    ctx.lineWidth = 1.5;
     ctx.setLineDash([4, 3]);
     ctx.lineDashOffset = -timeSec * 16;
+    ctx.strokeStyle = 'rgba(18, 24, 28, 0.52)';
+    ctx.lineWidth = 3.0;
+    ctx.beginPath();
+    ctx.moveTo(w * 0.40, deckY - 4 * s);
+    ctx.quadraticCurveTo(w * 0.66, deckY - 6 * s, w * 0.72, groundY - h * 0.18);
+    ctx.stroke();
+
+    ctx.strokeStyle = PALETTE.teal;
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
     ctx.moveTo(w * 0.40, deckY - 4 * s);
     ctx.quadraticCurveTo(w * 0.66, deckY - 6 * s, w * 0.72, groundY - h * 0.18);
@@ -1702,12 +1756,15 @@
     const tipX = w * 0.72;
     const tipY = groundY - h * 0.14;
     ctx.fillStyle = PALETTE.tealBright;
+    ctx.strokeStyle = PALETTE.bgDeep;
+    ctx.lineWidth = 1.1;
     ctx.beginPath();
     ctx.moveTo(tipX, tipY);
-    ctx.lineTo(tipX - 4.5 * s, tipY - 6 * s);
-    ctx.lineTo(tipX + 4.5 * s, tipY - 6 * s);
+    ctx.lineTo(tipX - 4.8 * s, tipY - 6.5 * s);
+    ctx.lineTo(tipX + 4.8 * s, tipY - 6.5 * s);
     ctx.closePath();
     ctx.fill();
+    ctx.stroke();
     ctx.restore();
   }
 
@@ -1736,7 +1793,6 @@
     const loadWave = (Math.sin(timeSec * 1.9) + 1) * 0.5;
 
     ctx.save();
-    ctx.lineWidth = 2.0 * s;
     for (let i = 0; i < bays; i += 1) {
       const x0 = leftX + i * bayW;
       const x1 = x0 + bayW;
@@ -1747,26 +1803,29 @@
           ? PALETTE.stress.warn
           : PALETTE.stress.safe;
 
-      ctx.strokeStyle = segColor;
-      ctx.beginPath();
-      ctx.moveTo(x0, deckY);
-      ctx.lineTo(x1, deckY);
-      ctx.stroke();
-
-      ctx.lineWidth = 1.5 * s;
-      ctx.beginPath();
-      ctx.moveTo(x0, deckY);
-      ctx.lineTo((x0 + x1) * 0.5, deckY - trussH);
-      ctx.lineTo(x1, deckY);
-      ctx.stroke();
-
-      if (i < bays - 1) {
+      // Dark backing stroke makes STRESS VISION colors crisp over bright sunset sky
+      for (const pass of [0, 1]) {
+        ctx.strokeStyle = pass === 0 ? PALETTE.bgDeep : segColor;
+        ctx.lineWidth = (pass === 0 ? 3.8 : 2.1) * s;
         ctx.beginPath();
-        ctx.moveTo((x0 + x1) * 0.5, deckY - trussH);
-        ctx.lineTo((x0 + x1) * 0.5 + bayW, deckY - trussH);
+        ctx.moveTo(x0, deckY);
+        ctx.lineTo(x1, deckY);
         ctx.stroke();
+
+        ctx.lineWidth = (pass === 0 ? 3.0 : 1.5) * s;
+        ctx.beginPath();
+        ctx.moveTo(x0, deckY);
+        ctx.lineTo((x0 + x1) * 0.5, deckY - trussH);
+        ctx.lineTo(x1, deckY);
+        ctx.stroke();
+
+        if (i < bays - 1) {
+          ctx.beginPath();
+          ctx.moveTo((x0 + x1) * 0.5, deckY - trussH);
+          ctx.lineTo((x0 + x1) * 0.5 + bayW, deckY - trussH);
+          ctx.stroke();
+        }
       }
-      ctx.lineWidth = 2.0 * s;
     }
     ctx.restore();
 
@@ -1793,26 +1852,37 @@
     drawMiniCrate(ctx, w * 0.16, h * 0.67 - crateSize * 0.5, crateSize, true);
     drawMiniCrate(ctx, w * 0.44, h * 0.62 - crateSize * 0.5, crateSize, true);
 
-    const pulse = 0.6 + 0.4 * Math.sin(timeSec * 3.4);
+    const pulse = 0.72 + 0.28 * Math.sin(timeSec * 3.4);
     ctx.save();
     ctx.fillStyle = PALETTE.amberBright;
+    ctx.strokeStyle = PALETTE.bgDeep;
+    ctx.lineWidth = 1.1;
     ctx.globalAlpha = pulse;
     for (const [cx, cy] of [[w * 0.16, h * 0.46], [w * 0.44, h * 0.41]]) {
       ctx.beginPath();
-      ctx.moveTo(cx, cy - 4 * s);
-      ctx.lineTo(cx + 3.5 * s, cy);
-      ctx.lineTo(cx, cy + 4 * s);
-      ctx.lineTo(cx - 3.5 * s, cy);
+      ctx.moveTo(cx, cy - 4.2 * s);
+      ctx.lineTo(cx + 3.8 * s, cy);
+      ctx.lineTo(cx, cy + 4.2 * s);
+      ctx.lineTo(cx - 3.8 * s, cy);
       ctx.closePath();
       ctx.fill();
+      ctx.stroke();
     }
     ctx.restore();
 
     ctx.save();
-    ctx.strokeStyle = PALETTE.teal;
-    ctx.lineWidth = 1.4;
     ctx.setLineDash([4, 3]);
     ctx.lineDashOffset = -timeSec * 15;
+    ctx.strokeStyle = 'rgba(18, 24, 28, 0.52)';
+    ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    ctx.moveTo(w * 0.20, h * 0.56);
+    ctx.quadraticCurveTo(w * 0.34, h * 0.48, w * 0.49, h * 0.52);
+    ctx.quadraticCurveTo(w * 0.64, h * 0.66, w * 0.80, h * 0.55);
+    ctx.stroke();
+
+    ctx.strokeStyle = PALETTE.teal;
+    ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.moveTo(w * 0.20, h * 0.56);
     ctx.quadraticCurveTo(w * 0.34, h * 0.48, w * 0.49, h * 0.52);
@@ -1825,8 +1895,8 @@
 
   function drawCardFrameOverlay(ctx, w, h) {
     const tick = Math.max(6, Math.min(w, h) * 0.09);
-    ctx.strokeStyle = 'rgba(63, 208, 180, 0.38)';
-    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = 'rgba(20, 38, 42, 0.48)';
+    ctx.lineWidth = 1.3;
     ctx.beginPath();
     ctx.moveTo(4, 4 + tick);
     ctx.lineTo(4, 4);
