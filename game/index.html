@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
   <title>SCRAPLINE — Wasteland Engineering Bureau</title>
+  <link rel="icon" href="data:,">
   <link rel="stylesheet" href="styles/theme.css">
   <link rel="stylesheet" href="styles/console.css">
 </head>
@@ -64,6 +65,7 @@
         <div class="utility-tools">
           <button id="undo" title="Undo (Ctrl+Z)">↶ <span>Undo</span></button>
           <button id="redo" title="Redo (Ctrl+Y)">↷ <span>Redo</span></button>
+          <button id="clear-rig" title="Clear rig (Shift+Delete)" aria-keyshortcuts="Shift+Delete">Clear rig</button>
           <button id="grid" title="Toggle snap grid (G)" aria-pressed="true">Snap</button>
         </div>
       </div>
@@ -106,7 +108,7 @@
     </div>
   </dialog>
 
-  <dialog id="utility-dialog" class="utility-dialog">
+  <dialog id="utility-dialog" class="utility-dialog" aria-labelledby="utility-title">
     <div class="dialog-heading"><h2 id="utility-title"></h2><button id="close-utility" class="dismiss" aria-label="Close dialog">×</button></div>
     <div id="utility-content"></div>
   </dialog>
@@ -136,6 +138,7 @@
   <script defer src="src/core/loop.js"></script>
   <script defer src="src/builder/history.js"></script>
   <script defer src="src/builder/snap.js"></script>
+  <script defer src="src/builder/overlap.js"></script>
   <script defer src="src/builder/tools.js"></script>
   <script defer src="src/builder/editor.js"></script>
   <script defer src="src/controls/input.js"></script>

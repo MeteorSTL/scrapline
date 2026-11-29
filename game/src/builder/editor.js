@@ -2,9 +2,11 @@
   'use strict';
 
   const G = S.geometry;
+  const { overlaps, message: overlapMessage } = S.partOverlap;
   const rigidEnds = new Set(['weld', 'hinge', 'motor']);
   const axleTypes = new Set(['hinge', 'motor']);
   const anchorGap = 0.3 + 1e-7;
+  const workAreaMessage = 'Keep the entire part inside the marked work area.';
   const distance = (a, b) => b ? Math.hypot(a.x - b.x, a.y - b.y) : Infinity;
   const midpoint = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
   const driveGroups = { motor: 'AD', piston: 'WS', thruster: 'AD', charge: 'QE' };
@@ -22,12 +24,13 @@
     return distance(wheel, closestOn(frame, wheel, terrain)) <= S.partSpec(wheel).r + anchorGap;
   }
 
-  function rigidAnchor(a, b, terrain, start, rawEnd, end, zone) {
+  function rigidAnchor(a, b, terrain, start, rawEnd, end, zone, preferEnd) {
     const fits = point => (b || G.inside(point, zone)) && distance(point, closestOn(a, point, terrain)) <= anchorGap &&
       distance(point, closestOn(b, point, terrain)) <= anchorGap;
     const nearStart = closestOn(a, rawEnd, terrain);
     const nearEnd = closestOn(b, start, terrain);
     const candidates = [end, rawEnd, midpoint(nearStart, rawEnd), start];
+    if (start.endpoint && !preferEnd) candidates.unshift(start);
     if (nearEnd) candidates.push(midpoint(start, nearEnd), midpoint(nearEnd, closestOn(a, nearEnd, terrain)));
     return candidates.find(fits);
   }
@@ -83,6 +86,8 @@
     let placementAngle = 0;
     let hover = null;
     let ghost = null;
+    let snapTargets = [];
+    let previewInput = null;
     let drag = null;
 
     function clearSelection() {
@@ -96,6 +101,8 @@
     function resetPlacement() {
       placementAngle = 0;
       ghost = null;
+      snapTargets = [];
+      previewInput = null;
     }
 
     function replace(next, record = false) {
@@ -110,6 +117,26 @@
 
     function parts() { return [...getMission().props, ...design.parts]; }
 
+    function placementIssue(part, obstacles = parts()) {
+      const mission = getMission();
+      if (!G.partInside(part, mission.buildZone)) return workAreaMessage;
+      if (overlaps([part], obstacles, mission.terrain)) return overlapMessage;
+      return '';
+    }
+
+    function canClearRig() {
+      const starter = getMission().starter;
+      const differs = (items, supplied = []) => items.length !== supplied.length ||
+        items.some(item => !supplied.some(original => item.id === original.id && item.type === original.type));
+      return differs(design.parts, starter?.parts) || differs(design.joints, starter?.joints);
+    }
+
+    function clearRig() {
+      if (!canClearRig()) return;
+      const starter = getMission().starter;
+      replace({ ...design, parts: starter?.parts ?? [], joints: starter?.joints ?? [] }, true);
+    }
+
     function setTool(kind, type) {
       tool = { kind, type };
       jointDraft = null;
@@ -119,13 +146,41 @@
 
     function partAt(point) { return G.hitPart(point, parts()); }
 
-    function makePart(point, snap) {
-      const location = G.gridPoint(point, snap);
+    function placementPlan(point, snap, free, obstacles = parts()) {
       const type = tool.type;
-      return {
-        id: nextId(parts(), 'p'), type, ...location, angle: placementAngle,
+      const part = {
+        id: nextId(parts(), 'p'), type, ...point, angle: placementAngle,
         params: {}, group: driveGroups[type] ?? null, invert: false, locked: false, tag: null,
       };
+      if (free) return { part, targets: [] };
+      if (G.hasEnds(part)) {
+        const match = G.snapEnds([part], [...obstacles.flatMap(G.partEnds), ...G.groundTargets(getMission())]);
+        if (match.targets.length) return { part: { ...part, x: part.x + match.dx, y: part.y + match.dy }, targets: match.targets };
+      }
+      return { part: { ...part, ...G.gridPoint(point, snap) }, targets: [] };
+    }
+
+    function makePart(point, snap, free = false, obstacles) {
+      return placementPlan(point, snap, free, obstacles).part;
+    }
+
+    function previewPart(point, snap, free, obstacles) {
+      previewInput = { point, snap, free, obstacles };
+      const { part, targets } = placementPlan(point, snap, free, obstacles);
+      ghost = { ...part, valid: !placementIssue(part, obstacles) };
+      snapTargets = ghost.valid ? targets : [];
+    }
+
+    function jointPick(point, radius, free) {
+      const picked = partAt(point);
+      if (free) return { part: picked, anchor: point };
+      const from = jointDraft?.id;
+      const nearby = picked && picked.id !== from ? G.partEnds(picked) : parts().filter(part => part.id !== from).flatMap(G.partEnds);
+      const endpoint = G.closestEnd(point, nearby);
+      if (endpoint) return { part: endpoint.part, anchor: { x: endpoint.x, y: endpoint.y }, endpoint };
+      if (picked) return { part: picked, anchor: G.anchorPoint(picked, point, radius * 2) };
+      const ground = from && G.closestEnd(point, G.groundTargets(getMission()));
+      return { part: null, anchor: ground || point, endpoint: ground || null };
     }
 
     function axleRule(type, a, b, first, second) {
@@ -144,11 +199,12 @@
       return {};
     }
 
-    function addJoint(point, radius) {
-      const part = partAt(point);
+    function addJoint(point, radius, free) {
+      const { part, anchor, endpoint } = jointPick(point, radius, free);
       if (!jointDraft) {
         if (!part) return tell('Choose a part for the first anchor.');
-        jointDraft = { id: part.id, ...G.anchorPoint(part, point, radius * 2) };
+        jointDraft = { id: part.id, ...anchor, endpoint: Boolean(endpoint) };
+        snapTargets = endpoint ? [endpoint] : [];
         changed();
         return;
       }
@@ -157,6 +213,7 @@
       if (a === b) return tell('Choose a different part or click the terrain.');
       const mission = getMission();
       if (b === 'ground') {
+        point = anchor;
         const zone = mission.buildZone;
         // A shallow click into the floor can pick the surface at the lower edge of the yard.
         const floor = { x: point.x, y: zone.y };
@@ -175,12 +232,12 @@
         return tell('A joint already connects these parts or terrain anchors.');
       }
       const wheel = wheelFor(type, first, part);
-      let end = part ? G.anchorPoint(part, point, radius * 2) : point;
+      let end = part ? anchor : point;
       if (wheel) {
         if (!mountedWheel(wheel, wheel === first ? part : first, mission.terrain)) return tell('Move the tire within 0.3 m of the part or terrain it mounts to.');
         end = wheel;
       } else if (rigidEnds.has(type)) {
-        end = rigidAnchor(first, part, mission.terrain, jointDraft, point, end, mission.buildZone);
+        end = rigidAnchor(first, part, mission.terrain, jointDraft, point, end, mission.buildZone, Boolean(endpoint));
         if (!end) return tell('A rigid joint needs one anchor within 0.3 m of both surfaces. Bridge the gap with another part.');
       }
       const start = rigidEnds.has(type) ? end : jointDraft;
@@ -198,6 +255,7 @@
       if (replaceHinge) design.joints[design.joints.indexOf(hinge)] = joint;
       else design.joints.push(joint);
       clearSelection();
+      snapTargets = [];
       selectedJoint = joint.id;
       S.emit('joint:created', { joint });
       changed();
@@ -221,37 +279,68 @@
       });
     }
 
-    function move(point, snap, radius) {
+    function editOverlaps(next, moved, before = design) {
+      const mission = getMission();
+      return overlaps(next.parts.filter(part => moved.has(part.id)), [...mission.props, ...next.parts], mission.terrain, before.parts);
+    }
+
+    function move(point, snap, radius, obstacles, free = false) {
       const part = partAt(point);
       hover = { point, partId: part?.id };
-      if (tool.kind === 'joint' && part) hover.point = G.anchorPoint(part, point, radius * 2);
-      if (tool.kind === 'part') {
-        ghost = makePart(point, snap);
-        ghost.valid = G.partInside(ghost, getMission().buildZone);
+      snapTargets = [];
+      if (tool.kind === 'joint') {
+        const pick = jointPick(point, radius, free);
+        hover = { point: pick.anchor, partId: pick.part?.id };
+        if (pick.endpoint) snapTargets = [pick.endpoint];
       }
+      if (tool.kind === 'part') previewPart(point, snap, free, obstacles);
       if (!drag) return;
       const raw = { x: point.x - drag.point.x, y: point.y - drag.point.y };
       if (!drag.changed && Math.hypot(raw.x, raw.y) < radius / 3) return;
       const primary = drag.parts[0];
-      const target = G.gridPoint({ x: primary.x + raw.x, y: primary.y + raw.y }, snap);
+      const target = { x: primary.x + raw.x, y: primary.y + raw.y };
+      const moving = new Set(drag.parts.map(item => item.id));
+      let position = G.gridPoint(target, snap && !free);
+      let targets = [];
+      if (!free && drag.parts.some(G.hasEnds)) {
+        const rawPoses = drag.parts.map(item => ({ ...item, x: item.x + raw.x, y: item.y + raw.y }));
+        const external = parts().filter(item => !moving.has(item.id)).flatMap(G.partEnds);
+        const match = G.snapEnds(rawPoses, [...external, ...G.groundTargets(getMission())]);
+        targets = match.targets;
+        if (targets.length) position = { x: target.x + match.dx, y: target.y + match.dy };
+      }
       const poses = new Map(drag.parts.map(part => [part.id, {
-        x: part.x + target.x - primary.x, y: part.y + target.y - primary.y, angle: part.angle,
+        x: part.x + position.x - primary.x, y: part.y + position.y - primary.y, angle: part.angle,
       }]));
       const next = S.copy(drag.base);
       applyPoses(next, drag.base, poses, getMission().props);
+      const outside = next.parts.some(item => moving.has(item.id) && !G.partInside(item, getMission().buildZone));
+      const issue = outside ? workAreaMessage : editOverlaps(next, poses, drag.base) ? overlapMessage : '';
+      if (issue) {
+        if (!ghost) tell(issue);
+        ghost = { ...primary, ...poses.get(primary.id), valid: false };
+        return;
+      }
+      ghost = null;
       if (!fittingChanges(next, poses)) return;
       if (!drag.changed) history.record(drag.base);
       drag.changed = true;
       design = next;
+      snapTargets = targets;
       changed();
     }
 
-    function press(point, { snap, shift, radius }) {
-      if (tool.kind === 'joint') return addJoint(point, radius);
+    function press(point, { snap, shift, radius, free = false }) {
+      if (tool.kind === 'joint') return addJoint(point, radius, free);
       if (tool.kind === 'part') {
         if (design.parts.length >= 180) return tell('The yard is full. Remove parts to keep the simulation responsive.');
-        const part = makePart(point, snap);
-        if (!G.partInside(part, getMission().buildZone)) return tell('Keep the entire part inside the marked work area.');
+        const part = makePart(point, snap, free);
+        const issue = placementIssue(part);
+        if (issue) {
+          ghost = { ...part, valid: false };
+          snapTargets = [];
+          return tell(issue);
+        }
         history.record(design);
         design.parts.push(part);
         resetPlacement();
@@ -325,10 +414,7 @@
     function rotate(delta, placing = true) {
       if (tool.kind === 'part' && placing) {
         placementAngle += delta;
-        if (ghost) {
-          ghost.angle = placementAngle;
-          ghost.valid = G.partInside(ghost, getMission().buildZone);
-        }
+        if (previewInput) previewPart(previewInput.point, previewInput.snap, previewInput.free, previewInput.obstacles);
         return;
       }
       const parts = design.parts.filter(part => selection.has(part.id) && !part.locked);
@@ -341,6 +427,7 @@
       }));
       const next = S.copy(design);
       applyPoses(next, design, poses, getMission().props);
+      if (editOverlaps(next, poses)) return tell(overlapMessage);
       if (!fittingChanges(next, poses)) return tell('Keep rotated parts inside the work area and connected to their mounts.');
       history.record(design);
       design = next;
@@ -352,7 +439,10 @@
       if (!copies.length || design.parts.length + copies.length > 180) return;
       const dx = 0.5;
       const dy = 0.5;
-      if (copies.some(part => !G.partInside({ ...part, x: part.x + dx, y: part.y + dy }, getMission().buildZone))) return tell('Move the selection away from the build boundary first.');
+      const shifted = copies.map(part => ({ ...part, x: part.x + dx, y: part.y + dy }));
+      const mission = getMission();
+      if (shifted.some(part => !G.partInside(part, mission.buildZone))) return tell('Move the selection away from the build boundary first.');
+      if (overlaps(shifted, [...parts(), ...shifted], mission.terrain)) return tell(overlapMessage);
       const joints = [...design.joints];
       history.record(design);
       clearSelection();
@@ -392,6 +482,10 @@
           tell('Keep edited parts inside the work area and connected to their mounts.');
           return false;
         }
+        if (editOverlaps(next, affected)) {
+          tell(overlapMessage);
+          return false;
+        }
         history.record(design);
         design = next;
         changed();
@@ -410,11 +504,12 @@
     }
 
     return {
-      replace, setTool, move, press, remove, rotate, duplicate, edit, makePart, resetPlacement, loadLimit,
-      release() { drag = null; },
-      leave() { hover = ghost = null; },
+      replace, setTool, move, press, remove, rotate, duplicate, edit, makePart, resetPlacement, loadLimit, placementIssue, clearRig,
+      release() { if (drag) { ghost = null; snapTargets = []; } drag = null; },
+      leave() { hover = ghost = previewInput = null; snapTargets = []; },
       cancel() { clearSelection(); setTool('select'); },
       addTerrain(segment) {
+        if (overlaps([segment], parts(), getMission().terrain)) return tell(overlapMessage);
         history.record(design);
         (design.terrain ??= []).push(segment);
         changed();
@@ -423,6 +518,7 @@
       redo() { design = history.redo(design); clearSelection(); changed(); },
       get canUndo() { return history.canUndo; },
       get canRedo() { return history.canRedo; },
+      get canClearRig() { return canClearRig(); },
       get design() { return design; },
       get selection() { return selection; },
       get selectedJoint() { return selectedJoint; },
@@ -432,6 +528,7 @@
       get jointDraft() { return jointDraft; },
       get hover() { return hover; },
       get ghost() { return ghost; },
+      get snapTargets() { return snapTargets; },
     };
   };
 })(globalThis.SCRAPLINE);

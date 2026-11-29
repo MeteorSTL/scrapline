@@ -89,6 +89,10 @@
       return;
     }
     if (name === 'reset') return reset();
+    if (name === 'clear-rig') {
+      if (game.mode === 'build' && editor.canClearRig) menu.confirmClearRig(() => { editor.clearRig(); focus(); });
+      return;
+    }
     if (name === 'fit') return fitCurrentRig();
     if (name === 'fitSite') return camera.fit(game.mission);
     if (name === 'stress') stress = !stress;
@@ -133,19 +137,15 @@
   const showResult = S.createResults(openModal, reset, load);
   hud = S.createHud({
     game, action, selectTool, listDemos, grid: () => prefs.grid, stress: () => stress, place: livePlacement,
-    clear: () => editor.replace({ version: 1, name: 'Untitled rig', parts: [], joints: [] }, true),
     inputFocus: focus,
   });
 
   const pointerRadius = () => 8 / camera.view.zoom;
-  const atBody = point => {
-    const bodies = [...game.physics.bodies.values()].map(body => {
+  const liveParts = () => Array.from(game.physics.bodies.values(), body => {
       const part = body.getUserData();
       const position = body.getPosition();
       return { ...part, x: position.x, y: position.y, angle: body.getAngle() };
-    });
-    return S.geometry.hitPart(point, bodies);
-  };
+  });
 
   input = S.bindInput(canvas, camera, {
     blocked, action,
@@ -154,28 +154,32 @@
       if (key === 0) selectTool('select');
       else if (S.partTools[key - 1]) selectTool('part', S.partTools[key - 1][0]);
     },
-    press(point, shift) {
+    press(point, shift, free) {
       if (game.mode === 'build') {
-        if (editor.tool.kind !== 'terrain') return editor.press(point, { snap: prefs.grid, shift, radius: pointerRadius() });
+        if (editor.tool.kind !== 'terrain') return editor.press(point, { snap: prefs.grid, shift, free, radius: pointerRadius() });
         if ((editor.design.terrain?.length ?? 0) >= 60) return notify('The yard has reached its terrain block limit.');
         if (!S.geometry.inside(point, game.mission.buildZone)) return notify('Place terrain inside the marked work area.');
         return editor.addTerrain({ kind: 'box', ...S.geometry.gridPoint(point, prefs.grid), w: 2.5, h: 0.65, angle: 0 });
       }
       if (!game.mission.sandbox) return;
       if (livePlacement()) {
-        const part = editor.makePart(point, prefs.grid);
-        if (!S.geometry.partInside(part, game.mission.buildZone) || game.physics.bodies.size >= 180) return notify('Keep the entire part inside the work area with fewer than 180 parts.');
+        if (game.physics.bodies.size >= 180) return notify('The yard is full. Remove parts to keep the simulation responsive.');
+        const obstacles = liveParts();
+        const part = editor.makePart(point, prefs.grid, free, obstacles);
+        const issue = editor.placementIssue(part, obstacles);
+        if (issue) return notify(issue);
         part.id = 'live-' + ++liveId;
         game.physics.addPart(part);
         editor.resetPlacement();
         S.emit('part:placed', { part });
       } else if (game.mode === 'simulate') {
-        const part = atBody(point);
+        const part = S.geometry.hitPart(point, liveParts());
         if (part) game.physics.startDrag(part.id, point);
       }
     },
-    move(point) {
-      if (game.mode === 'build' || livePlacement()) editor.move(point, prefs.grid, pointerRadius());
+    move(point, free) {
+      if (game.mode === 'build') editor.move(point, prefs.grid, pointerRadius(), undefined, free);
+      else if (livePlacement()) editor.move(point, prefs.grid, pointerRadius(), liveParts(), free);
       else if (game.mission.sandbox) game.physics.moveDrag(point);
     },
     release() { editor.release(); game.physics?.endDrag(); },
@@ -211,6 +215,7 @@
       view: camera.view, mission: game.scene, design: editor.design, physics: game.physics,
       selection: building ? editor.selection : null, hover: building ? editor.hover : null,
       ghost: building || livePlacement() ? editor.ghost : null, jointDraft: building ? editor.jointDraft : null,
+      snapTargets: building || livePlacement() ? editor.snapTargets : [],
       selectedJoint: building ? editor.selectedJoint : null, selectedTerrain: building ? editor.selectedTerrain : null, tool: editor.tool,
       stress, time, mode: game.mode, controls, grid: prefs.grid, showMass: building && stress,
       poses: game.interpolate(alpha), goalProgress: game.judge?.result ? null : game.judge?.progress,

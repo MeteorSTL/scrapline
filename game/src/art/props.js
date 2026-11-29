@@ -95,7 +95,21 @@
     return 0.5 * (Math.abs(w * Math.cos(angle)) + Math.abs(h * Math.sin(angle)));
   }
 
-  function buildExclusionRanges(mission, design) {
+  let cachedExclusionKey = null;
+  let cachedExclusions = [];
+
+  function findMatchingDemo(design) {
+    if (!design?.name || !Array.isArray(namespace.demos)) return null;
+    for (let i = 0; i < namespace.demos.length; i += 1) {
+      const demo = namespace.demos[i];
+      if (demo && (demo.design?.name === design.name || demo.name === design.name)) {
+        return demo;
+      }
+    }
+    return null;
+  }
+
+  function buildExclusionRanges(mission, initialParts) {
     const blocked = [];
 
     if (mission) {
@@ -119,7 +133,7 @@
     const items = [
       ...(mission?.props || []),
       ...(mission?.starter?.parts || []),
-      ...(design?.parts || []),
+      ...(initialParts || []),
     ];
     for (const part of items) {
       if (Number.isFinite(part?.x) && Number.isFinite(part?.y)) {
@@ -133,6 +147,28 @@
       }
     }
     return blocked;
+  }
+
+  /**
+   * Computes prop exclusion ranges once per loaded mission / demo snapshot.
+   * Subsequent player edits (placing, dragging, rotating, deleting parts, or
+   * running simulation) keep the cached exclusions unchanged so ground props
+   * never pop out when parts are placed above or over them.
+   */
+  function getExclusionRanges(mission, design) {
+    if (!mission) {
+      cachedExclusionKey = null;
+      cachedExclusions = [];
+      return cachedExclusions;
+    }
+    const demo = findMatchingDemo(design);
+    const key = `${mission.id || ''}::${demo ? demo.name : ''}`;
+    if (key !== cachedExclusionKey) {
+      const initialDemoParts = demo ? (demo.design?.parts || []) : [];
+      cachedExclusions = buildExclusionRanges(mission, initialDemoParts);
+      cachedExclusionKey = key;
+    }
+    return cachedExclusions;
   }
 
   function isBlocked(wx, wy, blocked) {
@@ -525,7 +561,7 @@
     const segments = extractSurfaceSegments(terrain);
     if (!segments.length) return;
 
-    const blocked = buildExclusionRanges(mission, design);
+    const blocked = getExclusionRanges(mission, design);
     const theme = String(themeId || 'proving_ground');
     const t = Number.isFinite(timeSec) ? timeSec : 0;
 

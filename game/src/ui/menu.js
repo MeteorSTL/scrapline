@@ -21,8 +21,10 @@
     ['Wheel / middle-drag', 'Zoom and pan around the yard'],
     ['1–9 / 0', 'Select a part tool or return to the pointer'],
     ['Z / X', 'Rotate the selected part or the placement preview'],
+    ['Alt (hold)', 'Temporarily bypass endpoint and grid snapping'],
     ['Ctrl+Z / Ctrl+Y', 'Undo or redo a build edit'],
     ['Ctrl+D / Delete', 'Duplicate or remove selected parts and joints'],
+    ['Shift+Delete', 'Clear your rig in build mode. Undo restores it.'],
     ['Tab / Space', 'Start the simulation or pause and resume it'],
     ['A / D', 'Drive the main power group'],
     ['W / S', 'Operate the extension group'],
@@ -106,6 +108,16 @@
           row.append(element('span', label), input);
           content.append(row);
         }
+      });
+    }
+
+    function confirmClearRig(clear) {
+      openUtility('Clear rig?', () => {
+        const actions = element('div', '', 'dialog-actions');
+        const cancel = button('Cancel', () => utility.close());
+        cancel.autofocus = true;
+        actions.append(cancel, button('Clear rig', () => { utility.close(); clear(); }, 'primary-button'));
+        content.append(element('p', 'Remove your parts and joints? Supplied equipment and terrain stay in place. Undo restores your rig.'), actions);
       });
     }
 
@@ -227,6 +239,6 @@
       ['settings', settings], ['menu-settings', settings], ['help', help], ['menu-help', help],
       ['close-menu', () => menu.close()], ['close-utility', () => utility.close()],
     ]) byId(id).addEventListener('click', action);
-    return { show };
+    return { show, confirmClearRig };
   };
 })(globalThis.SCRAPLINE);

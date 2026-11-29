@@ -29,7 +29,7 @@ button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-v
 button[aria-pressed="true"] { color: var(--amber); border-color: #a98048; background: #3d3628; }
 .primary-button { background: var(--amber); border-color: #f2c978; color: #202015; font-weight: 800; }
 .primary-button:hover:not(:disabled) { background: #ffe2a0; color: #161914; }
-.workbench { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; height: 100vh; height: 100dvh; }
+.workbench { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; height: 100vh; height: 100dvh; }
 .console-header {
   display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 14px;
   padding: 8px 17px; border-bottom: 1px solid #56605a; background: #171e20;
@@ -221,6 +221,8 @@ dialog::backdrop { background: #11171988; }
   .objective-panel { left: 5px; }
   .inspector-panel { right: 5px; }
   .stage-readouts { top: 7px; }
+  .bay-tabs { flex-wrap: wrap; }
+  .bay-tabs button { padding-inline: 6px; }
   .bay-body { flex-wrap: wrap; gap: 3px; }
   .tool-list, .run-controls { width: 100%; }
   .run-controls { justify-content: flex-end; }

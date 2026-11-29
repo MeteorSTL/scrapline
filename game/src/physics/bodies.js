@@ -69,5 +69,5 @@
     return body;
   }
 
-  Object.assign(S, { createTerrain, createPartBody });
+  Object.assign(S, { createTerrain, createPartBody, terrainPolygons });
 }(globalThis.SCRAPLINE = globalThis.SCRAPLINE || {}));

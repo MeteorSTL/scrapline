@@ -410,6 +410,21 @@
         const p = project(ghost.x, ghost.y);
         S.drawPart(ctx, ghost, ghost, view.zoom, p.x, p.y, { ghost: true, invalid: ghost.valid === false });
       }
+      if (frame.snapTargets?.length) {
+        ctx.save();
+        for (const target of frame.snapTargets) {
+          const p = project(target.x, target.y);
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 7, 0, TAU);
+          ctx.strokeStyle = '#103438';
+          ctx.lineWidth = 4;
+          ctx.stroke();
+          ctx.strokeStyle = '#65fff0';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
       effects.draw(ctx, project, view);
       if (view.width >= 330 && view.height >= 120) drawSpan(ctx, view);
       for (const [index, goal] of goals.entries()) {

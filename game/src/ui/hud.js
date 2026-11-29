@@ -3,7 +3,7 @@
 
   const { byId, button, element } = S.dom;
   const glyphs = { select: '⌖', weld: '⊞', hinge: '⊚', motor: '↻', spring: '⟿', rope: '⋈',
-    piston: '⇥', thruster: '▲', charge: '◆', terrain: '▰', demo: '▣', clear: '×' };
+    piston: '⇥', thruster: '▲', charge: '◆', terrain: '▰', demo: '▣' };
 
   function toolButton(label, icon, key, selected, action) {
     const control = button('', action, 'tool');
@@ -16,14 +16,14 @@
     return control;
   }
 
-  S.createHud = function ({ game, action, selectTool, listDemos, grid, stress, place, clear, inputFocus }) {
+  S.createHud = function ({ game, action, selectTool, listDemos, grid, stress, place, inputFocus }) {
     const editor = game.editor;
     let tab = 'parts';
     let hint = -1;
     let lastMission = null;
     let toolSignature = '';
     let inspectorSignature = '';
-    const controls = ['undo', 'redo', 'grid', 'reset', 'run', 'stress', 'fit'];
+    const controls = ['undo', 'redo', 'clear-rig', 'grid', 'reset', 'run', 'stress', 'fit'];
     for (const id of controls) byId(id).addEventListener('click', event => {
       action(id === 'fit' && event.shiftKey ? 'fitSite' : id);
       inputFocus();
@@ -75,9 +75,6 @@
         addTool('terrain', undefined, 'Terrain', 'terrain', null, editable);
         const demo = toolButton('Demos', 'demo', null, false, listDemos);
         demo.disabled = !S.demos.length;
-        const wipe = toolButton('Clear', 'clear', null, false, clear);
-        wipe.title = 'Clear the workshop (undoable)';
-        wipe.disabled = !editable;
         const label = element('label', '', 'yard-gravity');
         const value = element('select');
         value.setAttribute('aria-label', 'Sandbox gravity');
@@ -89,7 +86,7 @@
         value.value = game.gravity;
         value.addEventListener('change', () => { game.gravity = Number(value.value); inputFocus(); });
         label.append(element('span', 'Gravity'), value);
-        list.append(demo, wipe, label);
+        list.append(demo, label);
       }
     }
 
@@ -108,6 +105,7 @@
       byId('reset').disabled = mode === 'build';
       byId('undo').disabled = mode !== 'build' || !editor.canUndo;
       byId('redo').disabled = mode !== 'build' || !editor.canRedo;
+      byId('clear-rig').disabled = mode !== 'build' || !editor.canClearRig;
       byId('grid').setAttribute('aria-pressed', String(grid()));
       byId('stress').setAttribute('aria-pressed', String(stress()));
       byId('stress-key').hidden = !stress();

@@ -1,6 +1,10 @@
 (function (S) {
   'use strict';
 
+  const longParts = new Set(['beam', 'plank', 'plate']);
+  const hasEnds = part => longParts.has(part.type);
+  const reach = .4;
+
   function rotate(x, y, angle) {
     return { x: x * Math.cos(angle) - y * Math.sin(angle), y: x * Math.sin(angle) + y * Math.cos(angle) };
   }
@@ -18,20 +22,76 @@
     return inside({ x: part.x - x, y: part.y - y }, zone) && inside({ x: part.x + x, y: part.y + y }, zone);
   }
 
+  function terrainCorners(segment) {
+    if (segment.kind === 'poly') return segment.points.map(([x, y]) => ({ x, y }));
+    return [[-segment.w / 2, -segment.h / 2], [segment.w / 2, -segment.h / 2],
+      [segment.w / 2, segment.h / 2], [-segment.w / 2, segment.h / 2]].map(([x, y]) => {
+      const offset = rotate(x, y, segment.angle || 0);
+      return { x: segment.x + offset.x, y: segment.y + offset.y };
+    });
+  }
+
+  function partEnds(part) {
+    if (!hasEnds(part)) return [];
+    const radius = S.partSpec(part).w / 2;
+    const offset = rotate(radius, 0, part.angle || 0);
+    return [{ x: part.x - offset.x, y: part.y - offset.y, part }, { x: part.x + offset.x, y: part.y + offset.y, part }];
+  }
+
+  function groundTargets(mission) {
+    return [...(mission.markers || []).filter(marker => marker.kind === 'anchor'), ...mission.terrain.flatMap(terrainCorners)];
+  }
+
+  function closestEnd(point, targets) {
+    let nearest;
+    let best = reach;
+    for (const target of targets) {
+      const distance = Math.hypot(target.x - point.x, target.y - point.y);
+      if (distance >= best) continue;
+      nearest = target;
+      best = distance;
+    }
+    return nearest;
+  }
+
+  function snapEnds(parts, targets) {
+    const ends = parts.flatMap(partEnds);
+    let best = reach;
+    let dx = 0;
+    let dy = 0;
+    let picked = null;
+    for (const end of ends) {
+      const target = closestEnd(end, targets);
+      if (!target) continue;
+      const distance = Math.hypot(target.x - end.x, target.y - end.y);
+      if (distance >= best) continue;
+      best = distance;
+      dx = target.x - end.x;
+      dy = target.y - end.y;
+      picked = target;
+    }
+    const aligned = [];
+    if (picked) {
+      aligned.push(picked);
+      for (const end of ends) {
+        const match = closestEnd({ x: end.x + dx, y: end.y + dy }, targets);
+        if (match && Math.hypot(match.x - end.x - dx, match.y - end.y - dy) < 1e-7 &&
+          !aligned.some(target => Math.hypot(target.x - match.x, target.y - match.y) < 1e-7)) aligned.push(match);
+      }
+    }
+    return { dx, dy, targets: aligned };
+  }
+
   function nearestTerrainPoint(point, terrain) {
     let nearest;
     let minimum = Infinity;
     for (const segment of terrain) {
-      const points = segment.kind === 'poly' ? segment.points : [[-segment.w / 2, -segment.h / 2], [segment.w / 2, -segment.h / 2],
-        [segment.w / 2, segment.h / 2], [-segment.w / 2, segment.h / 2]].map(([x, y]) => {
-        const offset = rotate(x, y, segment.angle || 0);
-        return [segment.x + offset.x, segment.y + offset.y];
-      });
+      const points = terrainCorners(segment);
       let within = false;
       for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
-        const [x, y] = points[j];
-        const dx = points[i][0] - x;
-        const dy = points[i][1] - y;
+        const { x, y } = points[j];
+        const dx = points[i].x - x;
+        const dy = points[i].y - y;
         if ((y > point.y) !== (y + dy > point.y) && point.x < x + dx * (point.y - y) / dy) within = !within;
         const t = Math.max(0, Math.min(1, ((point.x - x) * dx + (point.y - y) * dy) / (dx * dx + dy * dy || 1)));
         const q = { x: x + t * dx, y: y + t * dy };
@@ -83,6 +143,7 @@
 
   S.geometry = {
     rotate, inside, partInside, nearestTerrainPoint, hitPart, hitJoint, anchorPoint,
+    hasEnds, partEnds, groundTargets, closestEnd, snapEnds,
     gridPoint(point, snap) {
       return snap ? { x: Math.round(point.x * 4) / 4, y: Math.round(point.y * 4) / 4 } : point;
     },

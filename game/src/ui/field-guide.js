@@ -19,16 +19,16 @@
     beam: Object.freeze({
       id: 'beam',
       label: 'Steel beam',
-      keys: 'Z / X rotate · Drag to place',
+      keys: 'Z / X rotate · Alt disables end-snap',
       summary: 'Heavy high-strength steel girder for chassis, trusses, and bridge decks.',
-      detail: 'Heavy structural steel girder for vehicle frames, bridge spans, and load-bearing trusses. Attach other parts to it with Welds, Hinges, or Motors, and press Z/X to rotate before placing. High strength and weight resist bending, though overloaded joints still snap.',
+      detail: 'Heavy structural steel girder for vehicle frames, bridge spans, and load-bearing trusses. Attach other parts with Welds, Hinges, or Motors, and press Z/X to rotate. Ends snap to nearby beam ends and anchors (hold Alt to place freely).',
     }),
     plate: Object.freeze({
       id: 'plate',
       label: 'Metal plate',
-      keys: 'Z / X rotate · Drag to place',
+      keys: 'Z / X rotate · Alt disables end-snap',
       summary: 'Wide armored steel deck for cargo beds, ramps, shields, and chutes.',
-      detail: 'Wide steel deck ideal for cargo beds, delivery chutes, ramps, and armored ram faces. Weld it across Steel beams or directly to ground anchors to form stable platforms. Medium-heavy and sturdy with balanced friction for sliding or carrying freight.',
+      detail: 'Wide steel deck ideal for cargo beds, delivery chutes, ramps, and armored ram faces. Weld it across Steel beams or ground anchors for sturdy, balanced-friction platforms. Ends snap to nearby beam ends and anchors (hold Alt to place freely).',
     }),
     wheel: Object.freeze({
       id: 'wheel',
@@ -40,9 +40,9 @@
     plank: Object.freeze({
       id: 'plank',
       label: 'Salvage plank',
-      keys: 'Z / X rotate · Low cost',
+      keys: 'Z / X rotate · Alt disables end-snap',
       summary: 'Lightweight, inexpensive timber beam with low joint strength.',
-      detail: 'Lightweight salvage timber for cheap ramps, bracing, and budget-saving extensions. Fasten it with Welds or Hinges like a steel beam, using Z/X to angle slopes. Very light and high-friction, but fragile — heavy loads or hard impacts will break its joints quickly.',
+      detail: 'Lightweight salvage timber for cheap ramps, bracing, and budget-saving extensions. Very light and high-friction, though fragile under heavy loads or hard impacts. Ends snap to nearby beam ends and anchors (hold Alt to place freely).',
     }),
     weight: Object.freeze({
       id: 'weight',
@@ -130,9 +130,9 @@
     select: Object.freeze({
       id: 'select',
       label: 'Select & move',
-      keys: 'Click · Drag · Shift multi-select · Z/X rotate · Del remove',
-      summary: 'Select, reposition, group-rotate, batch-edit matching parts, or delete items.',
-      detail: 'Select any part or joint to inspect its parameters, drag to reposition, or hold Shift to multi-select matching parts for batch edits. Press Z/X to rotate around the group center with joints attached, Ctrl+D to duplicate, and Delete to remove.',
+      keys: 'Click · Drag · Shift multi-select · Z/X rotate · Del remove · Shift+Del clear',
+      summary: 'Select, reposition, group-rotate, batch-edit matching parts, delete items, or Shift+Delete to clear your rig.',
+      detail: 'Select any part or joint to inspect its parameters, drag to reposition, or hold Shift to multi-select matching parts for batch edits. Press Z/X to rotate around the group center with joints attached, Ctrl+D to duplicate, and Delete to remove. Shift+Delete clears your rig.',
     }),
     terrain: Object.freeze({
       id: 'terrain',
