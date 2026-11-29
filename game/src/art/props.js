@@ -129,50 +129,64 @@
       ctx.save();
       ctx.translate(ox * z, oy * z);
       ctx.rotate(rot);
-      const w = 0.44 * z;
-      const h = 0.68 * z;
+      const w = 0.48 * z;
+      const h = 0.76 * z;
       ctx.fillStyle = color;
       ctx.strokeStyle = '#1b1d1e';
-      ctx.lineWidth = Math.max(1, 0.04 * z);
+      ctx.lineWidth = Math.max(1.1, 0.036 * z);
       ctx.fillRect(-w * 0.5, -h, w, h);
       ctx.strokeRect(-w * 0.5, -h, w, h);
       // Barrel ribs
-      ctx.fillStyle = 'rgba(255, 236, 200, 0.18)';
-      ctx.fillRect(-w * 0.48, -h * 0.72, w * 0.96, 0.06 * z);
-      ctx.fillRect(-w * 0.48, -h * 0.34, w * 0.96, 0.06 * z);
-      // Subtle warning band
-      ctx.fillStyle = 'rgba(229, 163, 36, 0.55)';
-      ctx.fillRect(-w * 0.46, -h * 0.56, w * 0.92, 0.11 * z);
+      ctx.fillStyle = 'rgba(255, 236, 200, 0.22)';
+      ctx.fillRect(-w * 0.48, -h * 0.72, w * 0.96, 0.065 * z);
+      ctx.fillRect(-w * 0.48, -h * 0.34, w * 0.96, 0.065 * z);
+      // Distinct amber/ochre industrial band
+      ctx.fillStyle = 'rgba(229, 163, 36, 0.68)';
+      ctx.fillRect(-w * 0.46, -h * 0.56, w * 0.92, 0.12 * z);
       ctx.restore();
     };
 
     if (variant === 0) {
-      drawSingle(-0.24, 0, 0, rustTone);
-      drawSingle(0.24, 0, 0.04, '#5a6368');
+      drawSingle(-0.46, 0, 0, rustTone);
+      drawSingle(0.02, 0, 0.03, '#5a6368');
+      drawSingle(0.50, 0, -0.02, '#7b4d32');
+      drawSingle(-0.22, -0.76, -0.04, '#6a747a');
     } else if (variant === 1) {
-      drawSingle(-0.36, 0, 0, rustTone);
-      drawSingle(0.12, 0, 0, '#6a523e');
-      // Tipped barrel beside pair
-      drawSingle(0.62, -0.20, 1.48, '#4e585d');
+      drawSingle(-0.48, 0, 0, rustTone);
+      drawSingle(0.02, 0, 0, '#6a523e');
+      drawSingle(-0.24, -0.76, 0.05, '#525c62');
+      // Tipped barrel beside stacked pair
+      drawSingle(0.68, -0.22, 1.48, '#4e585d');
     } else {
-      drawSingle(-0.22, 0, 0, '#5a6368');
-      drawSingle(0.24, 0, 0, rustTone);
-      drawSingle(0.01, -0.68, -0.05, '#7c4c34');
+      drawSingle(-0.46, 0, 0, '#5a6368');
+      drawSingle(0.02, 0, 0, rustTone);
+      drawSingle(0.50, 0, 0.02, '#4c565c');
+      drawSingle(-0.22, -0.76, -0.04, '#7c4c34');
+      drawSingle(0.28, -0.76, 0.05, '#687378');
     }
   }
 
   function drawScrapPile(ctx, z, darkTone, rustTone) {
     ctx.save();
-    // Low mound of salvage debris
+    // Substantial mound of wasteland salvage debris
     ctx.fillStyle = darkTone;
     ctx.strokeStyle = '#1b1d1e';
-    ctx.lineWidth = Math.max(1, 0.04 * z);
+    ctx.lineWidth = Math.max(1.1, 0.036 * z);
     ctx.beginPath();
-    ctx.moveTo(-0.85 * z, 0);
-    ctx.lineTo(-0.56 * z, -0.34 * z);
-    ctx.lineTo(-0.12 * z, -0.46 * z);
-    ctx.lineTo(0.38 * z, -0.32 * z);
-    ctx.lineTo(0.84 * z, 0);
+    ctx.moveTo(-1.05 * z, 0);
+    ctx.lineTo(-0.74 * z, -0.46 * z);
+    ctx.lineTo(-0.26 * z, -0.66 * z);
+    ctx.lineTo(0.22 * z, -0.58 * z);
+    ctx.lineTo(0.68 * z, -0.38 * z);
+    ctx.lineTo(1.04 * z, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Half-buried rusted gear/wheel rim peeking out of debris
+    ctx.fillStyle = '#474f54';
+    ctx.beginPath();
+    ctx.arc(0.46 * z, -0.14 * z, 0.28 * z, Math.PI, 0);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
@@ -180,25 +194,25 @@
     // Angled jagged scrap girder and bent plate sticking out
     ctx.fillStyle = rustTone;
     ctx.save();
-    ctx.translate(-0.18 * z, -0.26 * z);
-    ctx.rotate(-0.42);
-    ctx.fillRect(-0.48 * z, -0.08 * z, 0.96 * z, 0.14 * z);
-    ctx.strokeRect(-0.48 * z, -0.08 * z, 0.96 * z, 0.14 * z);
+    ctx.translate(-0.26 * z, -0.38 * z);
+    ctx.rotate(-0.46);
+    ctx.fillRect(-0.62 * z, -0.10 * z, 1.24 * z, 0.17 * z);
+    ctx.strokeRect(-0.62 * z, -0.10 * z, 1.24 * z, 0.17 * z);
     ctx.restore();
 
     ctx.fillStyle = '#6c7478';
     ctx.save();
-    ctx.translate(0.22 * z, -0.18 * z);
-    ctx.rotate(0.55);
-    ctx.fillRect(-0.34 * z, -0.06 * z, 0.68 * z, 0.11 * z);
-    ctx.strokeRect(-0.34 * z, -0.06 * z, 0.68 * z, 0.11 * z);
+    ctx.translate(0.26 * z, -0.32 * z);
+    ctx.rotate(0.58);
+    ctx.fillRect(-0.48 * z, -0.08 * z, 0.96 * z, 0.14 * z);
+    ctx.strokeRect(-0.48 * z, -0.08 * z, 0.96 * z, 0.14 * z);
     ctx.restore();
     ctx.restore();
   }
 
   function drawTireStack(ctx, z, buried) {
     ctx.save();
-    ctx.lineWidth = Math.max(1, 0.04 * z);
+    ctx.lineWidth = Math.max(1.1, 0.036 * z);
     ctx.strokeStyle = '#171a1c';
     const drawTire = (x, y, w, h) => {
       ctx.fillStyle = '#2d3236';
@@ -206,28 +220,34 @@
       ctx.roundRect ? ctx.roundRect(x - w * 0.5, y - h, w, h, h * 0.35) : ctx.rect(x - w * 0.5, y - h, w, h);
       ctx.fill();
       ctx.stroke();
-      ctx.fillStyle = '#484f55';
-      ctx.fillRect(x - w * 0.34, y - h * 0.65, w * 0.68, h * 0.24);
+      ctx.fillStyle = '#4d555c';
+      ctx.fillRect(x - w * 0.34, y - h * 0.65, w * 0.68, h * 0.25);
     };
 
     if (buried) {
-      // Half-buried desert tire + leaning second tire
+      // Half-buried large desert tire + twin stacked tires beside it
       ctx.fillStyle = '#2b3034';
       ctx.beginPath();
-      ctx.arc(-0.22 * z, 0, 0.34 * z, Math.PI, 0);
+      ctx.arc(-0.36 * z, 0, 0.44 * z, Math.PI, 0);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
-      ctx.fillStyle = '#6b5a49';
+      ctx.fillStyle = '#73604e';
       ctx.beginPath();
-      ctx.arc(-0.22 * z, 0, 0.15 * z, Math.PI, 0);
+      ctx.arc(-0.36 * z, 0, 0.19 * z, Math.PI, 0);
       ctx.closePath();
       ctx.fill();
-      drawTire(0.32 * z, 0, 0.54 * z, 0.19 * z);
+      drawTire(0.32 * z, 0, 0.68 * z, 0.22 * z);
+      drawTire(0.26 * z, -0.21 * z, 0.64 * z, 0.21 * z);
+      drawTire(0.34 * z, -0.41 * z, 0.58 * z, 0.19 * z);
     } else {
-      drawTire(-0.08 * z, 0, 0.62 * z, 0.20 * z);
-      drawTire(0.02 * z, -0.19 * z, 0.60 * z, 0.19 * z);
-      drawTire(-0.04 * z, -0.38 * z, 0.56 * z, 0.18 * z);
+      // Tall primary tire stack + secondary shorter stack
+      drawTire(-0.28 * z, 0, 0.68 * z, 0.22 * z);
+      drawTire(-0.20 * z, -0.21 * z, 0.66 * z, 0.21 * z);
+      drawTire(-0.26 * z, -0.41 * z, 0.62 * z, 0.20 * z);
+      drawTire(-0.18 * z, -0.60 * z, 0.58 * z, 0.19 * z);
+      drawTire(0.44 * z, 0, 0.62 * z, 0.21 * z);
+      drawTire(0.38 * z, -0.20 * z, 0.58 * z, 0.19 * z);
     }
     ctx.restore();
   }
@@ -423,37 +443,40 @@
   }
 
   function drawThemeProp(ctx, themeId, kind, z, timeSec) {
+    // Scale props up 1.5x-1.9x so clusters read clearly even in thumbnail collages
+    const big = z * 1.82;
+    const mid = z * 1.56;
     if (themeId === 'proving_ground') {
-      if (kind === 0) drawSignpost(ctx, z, 0, 'range');
-      else if (kind === 1) drawSafetyCones(ctx, z);
-      else if (kind === 2) drawCableSpool(ctx, z);
-      else if (kind === 3) drawOilDrums(ctx, z, 0, '#8d5334');
-      else drawBollardAnchor(ctx, z);
+      if (kind === 0) drawOilDrums(ctx, big, 0, '#8d5334');
+      else if (kind === 1) drawTireStack(ctx, big, false);
+      else if (kind === 2) drawScrapPile(ctx, big, '#4b504e', '#8d5334');
+      else if (kind === 3) drawCableSpool(ctx, big);
+      else drawSignpost(ctx, mid, 0, 'range');
     } else if (themeId === 'desert') {
-      if (kind === 0) drawTireStack(ctx, z, true);
-      else if (kind === 1) drawOilDrums(ctx, z, 1, '#9c5934');
-      else if (kind === 2) drawScrapPile(ctx, z, '#5a493a', '#8c5332');
-      else if (kind === 3) drawWindVanePost(ctx, z, timeSec);
-      else drawSignpost(ctx, z, 0.12, 'diamond');
+      if (kind === 0) drawTireStack(ctx, big, true);
+      else if (kind === 1) drawOilDrums(ctx, big, 1, '#9c5934');
+      else if (kind === 2) drawScrapPile(ctx, big, '#5a493a', '#8c5332');
+      else if (kind === 3) drawSignpost(ctx, mid, 0.12, 'diamond');
+      else drawWindVanePost(ctx, mid, timeSec);
     } else if (themeId === 'canyon') {
-      if (kind === 0) drawBollardAnchor(ctx, z);
-      else if (kind === 1) drawSignpost(ctx, z, -0.06, 'diamond');
-      else if (kind === 2) drawOilDrums(ctx, z, 1, '#8c4b30');
-      else if (kind === 3) drawScrapPile(ctx, z, '#4c3832', '#7f4c38');
-      else drawCableSpool(ctx, z);
+      if (kind === 0) drawOilDrums(ctx, big, 1, '#8c4b30');
+      else if (kind === 1) drawScrapPile(ctx, big, '#4c3832', '#7f4c38');
+      else if (kind === 2) drawTireStack(ctx, big, false);
+      else if (kind === 3) drawSignpost(ctx, mid, -0.06, 'diamond');
+      else drawCableSpool(ctx, big);
     } else if (themeId === 'industrial') {
-      if (kind === 0) drawGroundPipeSegment(ctx, z);
-      else if (kind === 1) drawOilDrums(ctx, z, 2, '#7d4d34');
-      else if (kind === 2) drawScrapPile(ctx, z, '#444b4d', '#7d5038');
-      else if (kind === 3) drawSignpost(ctx, z, 0, 'caution');
-      else drawCableSpool(ctx, z);
+      if (kind === 0) drawOilDrums(ctx, big, 2, '#7d4d34');
+      else if (kind === 1) drawGroundPipeSegment(ctx, big);
+      else if (kind === 2) drawScrapPile(ctx, big, '#444b4d', '#7d5038');
+      else if (kind === 3) drawTireStack(ctx, big, false);
+      else drawSignpost(ctx, mid, 0, 'caution');
     } else {
       // ruins
-      if (kind === 0) drawRubbleBlock(ctx, z);
-      else if (kind === 1) drawTireStack(ctx, z, false);
-      else if (kind === 2) drawScrapPile(ctx, z, '#4d4843', '#7c4c34');
-      else if (kind === 3) drawSignpost(ctx, z, -0.18, 'caution');
-      else drawOilDrums(ctx, z, 1, '#784832');
+      if (kind === 0) drawRubbleBlock(ctx, big);
+      else if (kind === 1) drawTireStack(ctx, big, false);
+      else if (kind === 2) drawScrapPile(ctx, big, '#4d4843', '#7c4c34');
+      else if (kind === 3) drawOilDrums(ctx, big, 1, '#784832');
+      else drawSignpost(ctx, mid, -0.18, 'caution');
     }
   }
 
@@ -482,23 +505,24 @@
     const t = Number.isFinite(timeSec) ? timeSec : 0;
 
     ctx.save();
-    // Slightly muted alpha so props read clearly as world set-dressing behind foreground rigs
-    ctx.globalAlpha = 0.86;
+    // Balanced alpha keeps clusters readable in small thumbnails while clearly background scenery
+    ctx.globalAlpha = 0.88;
 
     for (let sIdx = 0; sIdx < segments.length; sIdx += 1) {
       const seg = segments[sIdx];
       const dx = seg.x1 - seg.x0;
       const dy = seg.y1 - seg.y0;
       const len = Math.hypot(dx, dy);
-      const margin = 1.9;
+      const margin = 1.35;
       if (len <= margin * 2 + 0.5) continue;
 
       const slopeAngle = Math.atan2(-dy, dx);
-      const spacing = theme === 'industrial' ? 5.6 : 6.4;
+      const spacing = theme === 'industrial' ? 3.0 : 3.3;
       const count = Math.max(1, Math.floor((len - margin * 2) / spacing));
+      const baseKind = Math.floor(hash(seg.seed, 13) * 5);
 
       for (let i = 0; i < count; i += 1) {
-        const jitter = (hash(i + 1, seg.seed * 7) - 0.5) * 1.4;
+        const jitter = (hash(i + 1, seg.seed * 7) - 0.5) * 0.85;
         const dist = margin + (i + 0.5) * ((len - margin * 2) / count) + jitter;
         const frac = Math.max(margin / len, Math.min(1 - margin / len, dist / len));
         const wx = seg.x0 + dx * frac;
@@ -508,9 +532,10 @@
 
         const sx = view.width * 0.5 + (wx - view.camX) * z;
         const sy = view.height * 0.5 - (wy - view.camY) * z;
-        if (sx < -2.4 * z || sx > view.width + 2.4 * z || sy < -2.4 * z || sy > view.height + 2.4 * z) continue;
+        if (sx < -3.6 * z || sx > view.width + 3.6 * z || sy < -3.6 * z || sy > view.height + 3.6 * z) continue;
 
-        const kind = Math.floor(hash(i + 11, seg.seed * 13) * 5) % 5;
+        // Deterministic rotating mix guarantees 2-3 prominent stacks/piles along every horizon
+        const kind = (baseKind + i) % 5;
         ctx.save();
         ctx.translate(sx, sy);
         ctx.rotate(slopeAngle);
