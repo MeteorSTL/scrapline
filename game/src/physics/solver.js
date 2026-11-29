@@ -3,6 +3,8 @@
 
   const { vec, add, sub, mul, dot, cross, magnitude, rotate, clamp } = S.bodyMath;
   const { Contact, collisionShape, collision } = S.rigidContacts;
+  // Fast bodies use four substeps at 60 Hz. This keeps linear travel per substep at or below 0.075 m.
+  const maxBodySpeed = 18;
 
   function polygonMass(vertices, density) {
     let area = 0;
@@ -97,10 +99,14 @@
       this.spin /= 1 + dt * (this.options.angularDamping ?? 0);
     }
 
-    integratePose(dt) {
+    limitSpeed() {
       const speed = magnitude(this.velocity);
-      if (speed > 42) this.velocity = mul(this.velocity, 42 / speed);
+      if (speed > maxBodySpeed) this.velocity = mul(this.velocity, maxBodySpeed / speed);
       this.spin = clamp(this.spin, -45, 45);
+    }
+
+    integratePose(dt) {
+      this.limitSpeed();
       this.position = add(this.position, mul(this.velocity, dt));
       this.angle += this.spin * dt;
     }
@@ -188,6 +194,7 @@
           for (const joint of joints) joint.solveVelocity();
           for (const contact of contacts) contact.solveVelocity();
         }
+        for (const body of dynamic) body.limitSpeed();
         for (const joint of joints) joint.finishSubstep();
         for (const contact of contacts) contact.separate();
         for (let i = 0; i < positionIterations; i++) {

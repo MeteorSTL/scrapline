@@ -166,6 +166,7 @@
         if (!S.geometry.inside(point, game.mission.buildZone) || game.physics.bodies.size >= 180) return notify('Spawn inside the work area with fewer than 180 parts.');
         const part = { ...editor.makePart(point, prefs.grid), id: 'live-' + ++liveId };
         game.physics.addPart(part);
+        editor.resetPlacement();
         S.emit('part:placed', { part });
       } else if (game.mode === 'simulate') {
         const part = atBody(point);

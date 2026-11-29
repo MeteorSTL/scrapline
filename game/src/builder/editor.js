@@ -60,12 +60,18 @@
       drag = null;
     }
 
+    function resetPlacement() {
+      placementAngle = 0;
+      ghost = null;
+    }
+
     function replace(next, record = false) {
       if (record) history.record(design);
       else history.clear();
       design = S.copy(next);
       clearSelection();
-      hover = ghost = null;
+      resetPlacement();
+      hover = null;
       changed();
     }
 
@@ -73,7 +79,8 @@
 
     function setTool(kind, type) {
       tool = { kind, type };
-      jointDraft = ghost = null;
+      jointDraft = null;
+      resetPlacement();
       changed();
     }
 
@@ -168,6 +175,7 @@
         if (!G.inside(part, getMission().buildZone)) return tell('Place the part inside the marked work area.');
         history.record(design);
         design.parts.push(part);
+        resetPlacement();
         clearSelection();
         selection.add(part.id);
         S.emit('part:placed', { part });
@@ -260,7 +268,7 @@
     }
 
     return {
-      replace, setTool, move, press, remove, rotate, duplicate, edit, makePart,
+      replace, setTool, move, press, remove, rotate, duplicate, edit, makePart, resetPlacement,
       release() { drag = null; },
       leave() { hover = ghost = null; },
       cancel() { clearSelection(); setTool('select'); },

@@ -111,27 +111,39 @@
   const demolitionOrder = {
     id: 'demolition_order', name: 'DEMOLITION ORDER', subtitle: 'Clear the abandoned pump house', difficulty: 2,
     theme: 'ruins',
-    terrain: [box(0, -1.65, 46, 3.3), box(15.8, 0.45, 0.65, 0.9)],
+    terrain: [
+      box(0, -1.65, 46, 3.3), box(15.8, 0.45, 0.65, 0.9),
+      box(-19.1, .44, 2.7, .88), poly([[-17.75, 0], [-16.4, 0], [-17.75, .54]]),
+      poly([[17.4, 0], [22.6, 0], [22.6, 1.3], [20.2, 1.1]])
+    ],
     props: [
       part('tower-west-leg', 'beam', 5, 1.85, { length: 3.7, height: 0.27 }, { angle: Math.PI / 2, locked: true, tag: 'target' }),
       part('tower-east-leg', 'beam', 8.55, 1.85, { length: 3.7, height: 0.27 }, { angle: Math.PI / 2, locked: true, tag: 'target' }),
       part('tower-deck', 'plate', 6.78, 3.79, { length: 4.2, height: 0.19 }, { locked: true, tag: 'target' }),
       part('tower-pump', 'weight', 6.78, 4.37, { size: 0.95, mass: 7.5 }, { locked: true, tag: 'target' }),
-      part('tower-stack', 'plank', 7.72, 4.65, { length: 1.54, height: 0.23 }, { angle: Math.PI / 2, locked: true, tag: 'target' })
+      part('tower-stack', 'plank', 7.72, 4.65, { length: 1.54, height: 0.23 }, { angle: Math.PI / 2, locked: true, tag: 'target' }),
+      part('tower-attic-west', 'plank', 5.26, 4.93, { length: 2.04, height: .24 }, { angle: Math.PI / 2, locked: true, tag: 'target' }),
+      part('tower-attic-east', 'plank', 8.29, 4.93, { length: 2.04, height: .24 }, { angle: Math.PI / 2, locked: true, tag: 'target' }),
+      part('tower-roof', 'plank', 6.78, 6.06, { length: 3.9, height: .26 }, { locked: true, tag: 'target' }),
+      part('tower-reserve', 'crate', 6.32, 6.52, { size: .63 }, { locked: true, tag: 'target' })
     ],
     propJoints: [
       joint('tower-west-foot', 'weld', 'tower-west-leg', 'ground', 5, 0.12, { strength: 195 }),
       joint('tower-east-foot', 'weld', 'tower-east-leg', 'ground', 8.55, 0.12, { strength: 215 }),
-      joint('tower-west-cap', 'weld', 'tower-west-leg', 'tower-deck', 5, 3.67, { strength: 120 }),
-      joint('tower-east-cap', 'weld', 'tower-east-leg', 'tower-deck', 8.55, 3.67, { strength: 125 }),
-      joint('tower-stack-foot', 'weld', 'tower-stack', 'tower-deck', 7.72, 3.89, { strength: 75 })
+      joint('tower-west-cap', 'weld', 'tower-west-leg', 'tower-deck', 5, 3.67, { strength: 154 }),
+      joint('tower-east-cap', 'weld', 'tower-east-leg', 'tower-deck', 8.55, 3.67, { strength: 175 }),
+      joint('tower-stack-foot', 'weld', 'tower-stack', 'tower-deck', 7.72, 3.89, { strength: 75 }),
+      joint('tower-attic-west-foot', 'weld', 'tower-attic-west', 'tower-deck', 5.26, 3.89, { strength: 85 }),
+      joint('tower-attic-east-foot', 'weld', 'tower-attic-east', 'tower-deck', 8.29, 3.89, { strength: 90 }),
+      joint('tower-attic-west-cap', 'weld', 'tower-attic-west', 'tower-roof', 5.26, 5.97, { strength: 85 }),
+      joint('tower-attic-east-cap', 'weld', 'tower-attic-east', 'tower-roof', 8.29, 5.97, { strength: 90 })
     ],
     starter: null, buildZone: bay(-17, 0, 20.75, 13.6, 'DEMOLITION PAD'),
     budget: 750, stars: { cost: 325, time: 45 }, timeLimit: 120, failY: -7,
-    camera: frame(0, 3.8, 34),
-    goals: [{ kind: 'demolish', label: 'Drop four sections of the pump house', tag: 'target', belowY: 1.36, share: 0.8, holdSec: 0.8 }],
+    camera: frame(0, 4.05, 34),
+    goals: [{ kind: 'demolish', label: 'Drop five sections of the pump house', tag: 'target', belowY: 1.36, share: .55, holdSec: 0.8 }],
     hints: [
-      'The pump house has four load-bearing metal joints. Watch Load Index to see which one is giving way.',
+      'Watch Load Index to see which of the pump house’s four main steel joints is giving way.',
       'A long lever or powered ram can keep force on the feet long enough for them to fail.',
       'The contract checks how much of the marked structure actually reaches the ground.'
     ]
@@ -141,17 +153,20 @@
     id: 'high_rise_recovery', name: 'HIGH RISE RECOVERY', subtitle: 'Recover equipment from the upper deck', difficulty: 3,
     theme: 'industrial',
     terrain: [
-      box(0, -1.6, 45, 3.2), box(-6.6, 2.64, 0.55, 5.28), box(-3.9, 5.25, 7.8, 0.36),
-      box(14.35, 0.9, 0.72, 1.8)
+      box(0, -1.6, 45, 3.2),
+      box(-10.95, 2.55, 0.78, 5.1), box(-6.6, 2.64, 0.68, 5.28), box(-5.8, 5.25, 11.6, 0.36),
+      box(-8.8, 2.92, 4.5, 0.22), box(-9.2, 1.5, 3.15, 0.22, Math.PI / 3),
+      box(14.35, 2.60, 0.72, 5.2), box(12.6, 4.78, 3.8, .26, -Math.PI / 16),
+      poly([[14.71, 0], [20.8, 0], [20.8, .55], [14.71, 3.3]])
     ],
     props: [cargo('highrise-cargo', -1.4, 5.92)], propJoints: [], starter: null,
     buildZone: bay(-15.5, 0, 26, 14, 'LIFT PERIMETER'),
     budget: 810, stars: { cost: 350, time: 50 }, timeLimit: 135, failY: -6,
-    camera: frame(0, 4.75, 33, 14),
+    camera: frame(0, 4.75, 35, 14),
     goals: [delivery('Lower the equipment into the ground recovery bay', bay(3.2, 0, 10.8, 2.75, 'RECOVERY BAY'))],
     hints: [
       'The equipment sits on a 5.4 m deck. Build a tall reach or work directly at deck height.',
-      'A crane can guide a controlled descent. A pusher and chute can also carry the crate down.',
+      'A crane or a pusher with a chute can lower the crate. Release the pusher near the recovery bay so the crate can settle.',
       'Keep the footprint or base anchored when you increase reach.'
     ]
   };
