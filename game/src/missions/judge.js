@@ -32,7 +32,8 @@
   function demolitionLabel(mission, goal, progress) {
     const total = progress?.required ?? demolitionRequired(goal,
       [...mission.props, ...(mission.starter?.parts || [])].filter(part => part.tag === goal.tag).length);
-    return `Sections down ${progress?.current ?? 0} / ${total}`;
+    // Show progress toward the requirement; extra sections past it still count but never read as "6 / 5".
+    return `Sections down ${Math.min(progress?.current ?? 0, total)} / ${total}`;
   }
 
   function createJudge(mission, design) {

@@ -108,21 +108,21 @@
       label: 'Suspension spring',
       keys: 'Span across gap · Pick anchor A → B',
       summary: 'Elastic coil with adjustable stiffness and damping; spans open gaps between anchors.',
-      detail: 'Elastic suspension link that spans open gaps between two anchor points to absorb shocks and store energy. Click an anchor on the first part, then a second part or ground point, and tune rest length, frequency, and damping in the Inspector. Ideal for off-road suspension and soft landings.',
+      detail: 'Elastic suspension link that spans open gaps between two anchor points to absorb shocks and store energy. Click an anchor on the first part, then a second part or terrain inside the work area, and tune rest length, frequency, and damping in the Inspector. Ideal for off-road suspension and soft landings.',
     }),
     rope: Object.freeze({
       id: 'rope',
       label: 'Tow rope',
       keys: 'Span across gap · Pick anchor A → B',
       summary: 'Tension-only cable that spans gaps and goes slack when compressed.',
-      detail: 'Flexible tension-only cable that spans open gaps, tightening at its maximum length and going slack when compressed. Connect any two parts or a ground anchor for crane hoists, slung freight, or lift-bag tethers. Lower break threshold than steel joints — avoid sudden high-speed jerks.',
+      detail: 'Flexible tension-only cable that spans open gaps, tightening at its maximum length and going slack when compressed. Connect two parts or terrain inside the work area for crane hoists, slung freight, or lift-bag tethers. Lower break threshold than steel joints — avoid sudden high-speed jerks.',
     }),
     piston: Object.freeze({
       id: 'piston',
       label: 'Hydraulic piston',
-      keys: 'Default W/S · Span across gap',
-      summary: 'Powered telescoping actuator that spans gaps and extends/retracts along its axis.',
-      detail: 'Powered telescoping actuator that spans open gaps and extends or retracts between two anchors using W/S by default (configurable to A/D or Q/E). Click anchor A, then anchor B or terrain, and adjust stroke, speed, and force in the Inspector. Built for scissor lifts, crane jibs, and pushing rams.',
+      keys: 'Default W/S · Pivoting ends · Holds length',
+      summary: 'Powered telescoping cylinder with free-pivoting ends; pairs with Hinges for crane jibs.',
+      detail: 'Powered telescoping actuator with free-pivoting ends that extends or retracts along the line between two anchors using W/S by default (configurable to A/D or Q/E), holding its length when released. Pair it with a Hinge on the same two parts to drive excavator booms, lifting arms, or pushing rams, and tune stroke, speed, and force in the Inspector.',
     }),
   });
 
@@ -139,7 +139,7 @@
       label: 'Terrain block',
       keys: 'Click in work area (Sandbox only)',
       summary: 'Place immovable static ground blocks inside the sandbox work area.',
-      detail: 'Places a fixed static terrain block inside the sandbox work area to build custom ramps, obstacles, or anchor ledges. Terrain blocks never move under gravity and support ground welds.',
+      detail: 'Places a fixed static terrain block inside the sandbox work area to build custom ramps, obstacles, or anchor ledges. Terrain blocks support ground welds and can be selected individually with Select to delete.',
     }),
   });
 
