@@ -38,6 +38,26 @@
       pulses.push({ x, y, life, maxLife: life, radius, color, fracture, blast });
     }
 
+    function emitWheelDust(x, y, vx, themeId) {
+      if (reduced) return;
+      const amount = 2;
+      const excess = particles.length + amount - particleLimit;
+      if (excess > 0) particles.splice(0, excess);
+      const dir = vx >= 0 ? 1 : -1;
+      const warmDust = themeId === 'desert' || themeId === 'canyon' ? '#d8b282' : '#c6baa3';
+      for (let i = 0; i < amount; i++) {
+        const life = .36 + Math.random() * .26;
+        particles.push({
+          kind: 'dust', x: x - dir * (.08 + Math.random() * .22), y: y + Math.random() * .1,
+          life, maxLife: life, fracture: false, blast: false, wheel: true,
+          size: .85 + Math.random() * .95,
+          vx: -dir * (1.1 + Math.random() * 1.8),
+          vy: .65 + Math.random() * 1.15,
+          color: warmDust, angle: 0, spin: 0,
+        });
+      }
+    }
+
     function reset() {
       particles.length = 0;
       pulses.length = 0;
@@ -107,9 +127,9 @@
     }
 
     function drawDust(ctx, particle, p, remaining, scale) {
-      const radius = (2 + particle.size * (2 - remaining) * (particle.fracture ? 8 : 3)) * scale;
-      ctx.globalAlpha = remaining * (particle.fracture ? .42 : .29);
-      ctx.fillStyle = particle.blast ? '#3d302a' : particle.fracture ? '#57483d' : '#bfb099';
+      const radius = (2 + particle.size * (2 - remaining) * (particle.fracture ? 8 : particle.wheel ? 4.4 : 3)) * scale;
+      ctx.globalAlpha = remaining * (particle.fracture ? .42 : particle.wheel ? .36 : .29);
+      ctx.fillStyle = particle.blast ? '#3d302a' : particle.fracture ? '#57483d' : particle.wheel ? particle.color : '#bfb099';
       ctx.beginPath();
       ctx.ellipse(p.x, p.y, radius, radius * .70, .15, 0, TAU);
       ctx.fill();
@@ -256,7 +276,7 @@
       reset();
     }
 
-    return { update, draw, reset, offset, destroy };
+    return { update, draw, reset, offset, destroy, emitWheelDust };
   }
 
   S.createEffects = createEffects;

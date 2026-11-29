@@ -151,6 +151,31 @@
     return { x: pose.x + x * cos - y * sin, y: pose.y + x * sin + y * cos };
   }
 
+  function drawJointCracks(ctx, p, color, load) {
+    const rays = load >= .92 ? 4 : 3;
+    const reach = load >= .92 ? 13 : 9.5;
+    ctx.save();
+    for (let i = 0; i < rays; i++) {
+      const a = (i / rays) * TAU + .42;
+      const midR = reach * .52;
+      const mx = p.x + Math.cos(a + .22) * midR;
+      const my = p.y + Math.sin(a + .22) * midR;
+      const ex = p.x + Math.cos(a) * reach;
+      const ey = p.y + Math.sin(a) * reach;
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y);
+      ctx.lineTo(mx, my);
+      ctx.lineTo(ex, ey);
+      ctx.strokeStyle = '#1b1110d8';
+      ctx.lineWidth = 2.6;
+      ctx.stroke();
+      ctx.strokeStyle = load >= .92 ? '#fff2b8' : color;
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   function drawJoint(ctx, entry, project, view, frame, isSelected, labels) {
     const data = entry.data;
     const actual = entry.joint;
@@ -167,6 +192,7 @@
     if (data.a === 'ground') drawGroundPin(ctx, a, color);
     drawSocket(ctx, a, data.type, color, isSelected, drive, frame.time || 0);
     if (Math.hypot(b.x - a.x, b.y - a.y) > 12) drawSocket(ctx, b, data.type, color, isSelected, 0, 0);
+    if (frame.stress && actual && load >= .8) drawJointCracks(ctx, a, color, load);
     if (frame.stress && actual) labels.push({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, load, color, isSelected });
   }
 
@@ -378,11 +404,83 @@
     badge(ctx, 'CENTER OF MASS', p.x + 13, p.y - 7, ACCENT);
   }
 
+  function isPointNearTerrain(wx, wy, terrain) {
+    if (!Array.isArray(terrain)) return false;
+    const tol = .22;
+    for (let i = 0; i < terrain.length; i++) {
+      const seg = terrain[i];
+      if (!seg) continue;
+      if (seg.kind === 'box') {
+        const angle = -(seg.angle || 0);
+        const c = Math.cos(angle);
+        const s = Math.sin(angle);
+        const dx = wx - seg.x;
+        const dy = wy - seg.y;
+        const lx = dx * c - dy * s;
+        const ly = dx * s + dy * c;
+        if (Math.abs(lx) <= seg.w * .5 + tol && Math.abs(ly) <= seg.h * .5 + tol) return true;
+      } else if (seg.kind === 'poly' && Array.isArray(seg.points) && seg.points.length >= 3) {
+        const pts = seg.points;
+        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+        for (let k = 0; k < pts.length; k++) {
+          if (pts[k][0] < minX) minX = pts[k][0];
+          if (pts[k][0] > maxX) maxX = pts[k][0];
+          if (pts[k][1] < minY) minY = pts[k][1];
+          if (pts[k][1] > maxY) maxY = pts[k][1];
+        }
+        if (wx < minX - tol || wx > maxX + tol || wy < minY - tol || wy > maxY + tol) continue;
+        // Check distance to any polygon edge or point inside
+        let inside = false;
+        for (let k = 0, j = pts.length - 1; k < pts.length; j = k++) {
+          const [x1, y1] = pts[k];
+          const [x2, y2] = pts[j];
+          if ((y1 > wy) !== (y2 > wy) && wx < ((x2 - x1) * (wy - y1)) / ((y2 - y1) || 1e-9) + x1) inside = !inside;
+          const ex = x2 - x1;
+          const ey = y2 - y1;
+          const lenSq = ex * ex + ey * ey;
+          const t = lenSq > 1e-9 ? Math.max(0, Math.min(1, ((wx - x1) * ex + (wy - y1) * ey) / lenSq)) : 0;
+          if (Math.hypot(wx - (x1 + ex * t), wy - (y1 + ey * t)) <= tol) return true;
+        }
+        if (inside) return true;
+      }
+    }
+    return false;
+  }
+
+  function drawMotionStreak(ctx, pose, body, spec, project, view) {
+    const vel = body.getLinearVelocity();
+    const speed = Math.hypot(vel.x, vel.y);
+    if (speed < 5.5) return;
+    const nx = vel.x / speed;
+    const ny = vel.y / speed;
+    const px = -ny;
+    const py = nx;
+    const trailLen = Math.min(1.65, (speed - 4.2) * .16);
+    const spread = Math.min(.42, Math.max(.14, Math.min(spec.w, spec.h) * .35));
+    const alpha = Math.min(.34, (speed - 5.2) * .034);
+    ctx.save();
+    ctx.lineWidth = Math.max(1.4, Math.min(2.8, view.zoom * .055));
+    for (const side of [-1, 1]) {
+      const start = project(pose.x + px * spread * side, pose.y + py * spread * side);
+      const end = project(pose.x - nx * trailLen + px * spread * side, pose.y - ny * trailLen + py * spread * side);
+      const grad = ctx.createLinearGradient(start.x, start.y, end.x, end.y);
+      grad.addColorStop(0, `rgba(255, 241, 204, ${alpha.toFixed(3)})`);
+      grad.addColorStop(1, 'rgba(255, 241, 204, 0)');
+      ctx.strokeStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(start.x, start.y);
+      ctx.lineTo(end.x, end.y);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   function createRenderer(canvas) {
     const ctx = canvas.getContext('2d', { alpha: false });
     const effects = S.createEffects();
     let previousTime = null;
     let previousMission = null;
+    const wheelDustAt = new Map();
 
     function draw(frame) {
       const { view, mission, design, physics, selection, hover, ghost, grid = true, time = 0, poses } = frame;
@@ -396,7 +494,11 @@
       ctx.lineJoin = 'round';
       ctx.lineCap = 'round';
 
-      if (previousMission !== mission?.id) effects.reset();
+      if (previousMission !== mission?.id) {
+        effects.reset();
+        wheelDustAt.clear();
+      }
+      if (frame.mode === 'build') wheelDustAt.clear();
       effects.update(previousTime === null ? 0 : Math.min(.05, Math.max(0, time - previousTime)));
       previousTime = time;
       previousMission = mission?.id;
@@ -430,6 +532,26 @@
       const partPairs = physics
         ? Array.from(physics.bodies, ([id, body]) => [body.getUserData(), body, id])
         : [...(mission.props || []), ...(design?.parts || [])].map(part => [part, null, part.id]);
+      const jointsList = physics
+        ? Array.from(physics.joints.values())
+        : [...(mission.propJoints || []), ...(design?.joints || [])].map(data => ({ data }));
+      const simulating = (frame.running ?? frame.mode === 'simulate') && Boolean(physics);
+      const partPeakLoad = frame.stress && physics ? new Map() : null;
+      const drivenWheelIds = simulating ? new Set() : null;
+      if (partPeakLoad || drivenWheelIds) {
+        for (const entry of jointsList) {
+          const data = entry.data;
+          if (partPeakLoad && entry.joint) {
+            const load = Number.isFinite(entry.load) ? entry.load : 0;
+            if (data.a && data.a !== 'ground' && load > (partPeakLoad.get(data.a) || 0)) partPeakLoad.set(data.a, load);
+            if (data.b && data.b !== 'ground' && load > (partPeakLoad.get(data.b) || 0)) partPeakLoad.set(data.b, load);
+          }
+          if (drivenWheelIds && data.type === 'motor' && (Math.abs(entry.drive || 0) > 0 || data.params?.autorun)) {
+            drivenWheelIds.add(data.a);
+            drivenWheelIds.add(data.b);
+          }
+        }
+      }
       const cacheScale = physics && partPairs.length >= 120 ? scale : 0;
       const cargo = [];
       const sections = [];
@@ -454,10 +576,28 @@
         }
         const extent = (Math.max(spec.w, spec.h) || 2) * view.zoom + 24;
         if (p.x < -extent || p.x > view.width + extent || p.y < -extent || p.y > view.height + extent) continue;
-        const power = (frame.running ?? frame.mode === 'simulate') ? physics?.drive?.get(id) || 0 : 0;
+        if (simulating && body) {
+          drawMotionStreak(ctx, pose, body, spec, project, view);
+          if (part.type === 'wheel' && drivenWheelIds.has(id)) {
+            const spin = body.getAngularVelocity();
+            const vel = body.getLinearVelocity();
+            if (Math.abs(spin) >= 1.2 && isPointNearTerrain(pose.x, pose.y - spec.r, mission.terrain)) {
+              const lastDust = wheelDustAt.get(id) ?? -Infinity;
+              if (time - lastDust >= .065) {
+                wheelDustAt.set(id, time);
+                const dirVx = Math.abs(vel.x) > .3 ? vel.x : -spin * spec.r;
+                effects.emitWheelDust(pose.x, pose.y - spec.r + .03, dirVx, mission.theme);
+              }
+            }
+          }
+        }
+        const power = simulating ? physics?.drive?.get(id) || 0 : 0;
+        const stressLoad = partPeakLoad ? partPeakLoad.get(id) || 0 : 0;
         S.drawPart(ctx, part, pose, view.zoom, p.x, p.y, {
           selected: selectionMatch, hovered: hover?.partId === id, power, time, spec, cacheScale,
           spent: part.type === 'charge' && physics?.isSpent?.(id),
+          stressLoad,
+          stressColor: stressLoad > .03 ? loadColor(stressLoad) : null,
         });
         if (part.tag === 'cargo') cargo.push({ p, part, pose });
         if (target) {
@@ -467,11 +607,8 @@
         }
       }
 
-      const joints = physics
-        ? physics.joints.values()
-        : [...(mission.propJoints || []), ...(design?.joints || [])].map(data => ({ data }));
       const stressLabels = [];
-      for (const entry of joints) {
+      for (const entry of jointsList) {
         const selected = frame.selectedJoint === entry.data.id || selectContains(selection, entry.data.id);
         drawJoint(ctx, entry, project, view, frame, selected, stressLabels);
       }

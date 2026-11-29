@@ -300,6 +300,68 @@
     return true;
   }
 
+  function drawStressOverlay(ctx, part, w, h, load, color) {
+    if (!color || !(load > 0.03)) return;
+    const clamped = Math.min(1.25, load);
+    const hot = clamped >= 0.75;
+    const crit = clamped >= 0.9;
+    const traceOutline = pad => {
+      if (part.type === 'wheel' || part.type === 'balloon') {
+        ctx.beginPath();
+        ctx.ellipse(0, 0, w / 2 + pad, h / 2 + pad, 0, 0, TAU);
+      } else {
+        casePath(ctx, w + pad * 2, h + pad * 2, Math.min(5, h * .28));
+      }
+    };
+
+    ctx.save();
+    // Soft outer thermal glow halo so stressed beams pop in small collage thumbnails
+    ctx.globalAlpha = hot ? .38 : .22;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = crit ? 7 : hot ? 5.5 : 4;
+    traceOutline(2.5);
+    ctx.stroke();
+
+    // Subtle interior thermal tint on high-load parts
+    if (hot) {
+      ctx.globalAlpha = crit ? .22 : .13;
+      ctx.fillStyle = color;
+      traceOutline(0);
+      ctx.fill();
+    }
+
+    // Crisp inner stress perimeter outline
+    ctx.globalAlpha = crit ? .96 : hot ? .88 : .74;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = crit ? 2.6 : 2.0;
+    traceOutline(1.5);
+    ctx.stroke();
+
+    // Fracture crack lines on parts nearing structural failure (>= 80% load)
+    if (clamped >= 0.8 && Math.max(w, h) >= 16) {
+      const span = Math.min(w, h) * .42;
+      const crackCount = crit ? 3 : 2;
+      const stepX = w > h * 1.4 ? w * .26 : 0;
+      for (let i = 0; i < crackCount; i++) {
+        const cx = (i - (crackCount - 1) * .5) * stepX;
+        const dir = i % 2 === 0 ? 1 : -1;
+        ctx.beginPath();
+        ctx.moveTo(cx - span * .45, -span * .7 * dir);
+        ctx.lineTo(cx - span * .05, -span * .1 * dir);
+        ctx.lineTo(cx + span * .18, span * .15 * dir);
+        ctx.lineTo(cx + span * .48, span * .72 * dir);
+        ctx.globalAlpha = .88;
+        ctx.strokeStyle = '#1b1110';
+        ctx.lineWidth = 2.6;
+        ctx.stroke();
+        ctx.strokeStyle = crit ? '#fff0b3' : color;
+        ctx.lineWidth = 1.25;
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
   function drawPart(ctx, part, pose, zoom, x, y, options = {}) {
     const spec = options.spec ?? S.partSpec(part);
     const radius = spec.radius ?? spec.r ?? 0;
@@ -312,6 +374,9 @@
     ctx.rotate(-(pose.angle || 0));
     if (options.ghost) ctx.globalAlpha = .60;
     if (!drawPartSprite(ctx, part, w, h, r, zoom, options)) drawPartBody(ctx, part, w, h, r, options);
+    if (options.stressColor && !options.ghost) {
+      drawStressOverlay(ctx, part, w, h, options.stressLoad || 0, options.stressColor);
+    }
     if (options.selected || options.hovered || options.ghost) {
       ctx.globalAlpha = 1;
       ctx.strokeStyle = options.invalid ? '#ff7c69' : options.selected ? '#f5c874' : '#9deddb';

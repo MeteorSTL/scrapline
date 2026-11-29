@@ -176,9 +176,25 @@
       const lastLine = Math.min(bottom, view.height + 45);
       const spacing = Math.max(10, view.zoom * .56);
       const skew = shape.kind === 'box' ? .04 : .095;
+      // Layered geological strata bands (low-contrast, purely inside clipped rock body)
+      const depthSpan = Math.max(1, bottom - top);
+      const strataColors = ['#f6dfba18', '#15191b1f', '#0d10122a'];
+      const bandFrac = [.18, .44, .74];
+      for (let b = 0; b < 3; b++) {
+        const yTop = top + depthSpan * bandFrac[b];
+        const bandH = Math.max(10, depthSpan * .18);
+        ctx.fillStyle = strataColors[b];
+        ctx.beginPath();
+        ctx.moveTo(start - 10, yTop);
+        ctx.lineTo(end + 10, yTop + (end - start) * skew * .65);
+        ctx.lineTo(end + 10, yTop + bandH + (end - start) * skew * .65);
+        ctx.lineTo(start - 10, yTop + bandH);
+        ctx.closePath();
+        ctx.fill();
+      }
       ctx.lineWidth = 1;
       for (let y = firstLine + spacing; y <= lastLine; y += spacing) {
-        ctx.strokeStyle = '#dac39b1f';
+        ctx.strokeStyle = '#e5cfa529';
         ctx.beginPath();
         ctx.moveTo(start, y);
         for (let x = start; x < end + 80; x += 80) {
@@ -186,7 +202,23 @@
         }
         ctx.stroke();
       }
-      ctx.fillStyle = '#c8b99a29';
+      // Subtle angled rock fissure seams for cliff faces and deep bedrock
+      if (depthSpan > view.zoom * 1.6) {
+        ctx.strokeStyle = '#12171936';
+        ctx.lineWidth = 1.25;
+        const cracks = Math.min(7, Math.max(2, Math.floor((end - start) / (view.zoom * 4.5))));
+        for (let c = 0; c < cracks; c++) {
+          const cx = start + (end - start) * ((c + .35 + fieldRandom(index * 31 + c) * .4) / cracks);
+          const cy = top + depthSpan * (.12 + fieldRandom(index * 53 + c) * .35);
+          const ch = Math.min(depthSpan * .45, view.zoom * (1.2 + fieldRandom(index * 71 + c) * 1.4));
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(cx + (c % 2 ? 7 : -7), cy + ch * .48);
+          ctx.lineTo(cx + (c % 2 ? 2 : -3), cy + ch);
+          ctx.stroke();
+        }
+      }
+      ctx.fillStyle = '#d4c3a32e';
       for (let i = 0; i < Math.min(80, (end - start) * .13); i++) {
         const x = start + (end - start) * fieldRandom(index * 100 + i);
         const y = firstLine + (lastLine - firstLine) * fieldRandom(index * 200 + i * 7);
@@ -207,18 +239,37 @@
         const b = points[(i + 1) % points.length];
         const dx = b.x - a.x;
         const dy = b.y - a.y;
+        // Steep cliff face lip shading (keeps canyon drops crisp without adding distracting markers)
+        if (Math.abs(dy) > Math.max(18, Math.abs(dx) * 1.25)) {
+          ctx.lineWidth = 2.5;
+          ctx.strokeStyle = '#181e2070';
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
+          ctx.stroke();
+          continue;
+        }
         if (dx * winding <= Math.max(1, Math.abs(dy) * .3)) continue;
-        ctx.lineWidth = 3;
+        // Soft shadow lip directly beneath the top crust
+        ctx.lineWidth = 5;
+        ctx.strokeStyle = '#171f2052';
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y + 4.5);
+        ctx.lineTo(b.x, b.y + 4.5);
+        ctx.stroke();
+        // Main weathered top rock crust
+        ctx.lineWidth = 3.2;
         ctx.strokeStyle = colors.crest;
         ctx.beginPath();
-        ctx.moveTo(a.x, a.y);
-        ctx.lineTo(b.x, b.y);
+        ctx.moveTo(a.x, a.y + 1);
+        ctx.lineTo(b.x, b.y + 1);
         ctx.stroke();
-        ctx.lineWidth = 1;
-        ctx.strokeStyle = '#1c2424aa';
+        // Warm daylight rim highlight catching the upper edge
+        ctx.lineWidth = 1.4;
+        ctx.strokeStyle = '#fff0c894';
         ctx.beginPath();
-        ctx.moveTo(a.x, a.y + 4);
-        ctx.lineTo(b.x, b.y + 4);
+        ctx.moveTo(a.x, a.y - .5);
+        ctx.lineTo(b.x, b.y - .5);
         ctx.stroke();
       }
       if (shape === selected) {
