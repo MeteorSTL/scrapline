@@ -1,0 +1,9 @@
+# local only: competition kit, references, build output, transcripts, keys
+_kit/
+_ref/
+out/
+*.tar.gz
+makefun-keypair.json
+node_modules/
+SCRAPLINE.MD
+.playwright-mcp/
