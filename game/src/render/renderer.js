@@ -361,6 +361,7 @@
       const partPairs = physics
         ? Array.from(physics.bodies, ([id, body]) => [body.getUserData(), body, id])
         : [...(mission.props || []), ...(design?.parts || [])].map(part => [part, null, part.id]);
+      const cacheScale = physics && partPairs.length >= 120 ? scale : 0;
       const cargo = [];
       const center = { x: 0, y: 0, mass: 0 };
       const rigIds = frame.showMass ? new Set(design?.parts.map(part => part.id) || []) : null;
@@ -381,7 +382,7 @@
         if (p.x < -extent || p.x > view.width + extent || p.y < -extent || p.y > view.height + extent) continue;
         const power = (frame.running ?? frame.mode === 'simulate') ? physics?.drive?.get(id) || 0 : 0;
         S.drawPart(ctx, part, pose, view.zoom, p.x, p.y, {
-          selected: selectionMatch, hovered: hover?.partId === id, power, time,
+          selected: selectionMatch, hovered: hover?.partId === id, power, time, spec, cacheScale,
         });
         if (part.tag === 'cargo') cargo.push({ p, part, pose });
       }

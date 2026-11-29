@@ -9,6 +9,11 @@
   const CARGO = ['#ffe194', '#e69d43', '#7c4e28'];
   const INK = '#142027';
   const TAU = Math.PI * 2;
+  const spriteCache = new Map();
+  const spritePixelBudget = 2_000_000;
+  let spritePixels = 0;
+  let spriteScale;
+  let spriteZoom;
 
   function segment(ctx, color, width, x1, y1, x2, y2) {
     ctx.strokeStyle = color;
@@ -243,8 +248,55 @@
     bolt(ctx, w * .27, -h * .31, 1.6);
   }
 
+  function drawPartBody(ctx, part, w, h, r, options) {
+    if (part.type === 'wheel') drawWheel(ctx, r);
+    else if (part.type === 'crate') drawCrate(ctx, w, h, part.tag);
+    else if (part.type === 'weight') drawWeight(ctx, w, h);
+    else if (part.type === 'thruster') drawThruster(ctx, w, h, options.power ?? 0, options.time ?? 0);
+    else if (part.type === 'balloon') drawBalloon(ctx, w, h);
+    else if (part.type === 'charge') drawCharge(ctx, w, h);
+    else drawBeam(ctx, w, h, part.type);
+  }
+
+  function drawPartSprite(ctx, part, w, h, radius, zoom, options) {
+    const scale = options.cacheScale;
+    if (!scale || options.power || typeof OffscreenCanvas !== 'function') return false;
+    if (spriteZoom !== zoom || spriteScale !== scale) {
+      for (const bitmap of spriteCache.values()) bitmap.close();
+      spriteCache.clear();
+      spritePixels = 0;
+      spriteZoom = zoom;
+      spriteScale = scale;
+    }
+
+    const tag = part.type === 'crate' ? part.tag : '';
+    const key = `${part.type}:${tag}:${w}:${h}`;
+    let sprite = spriteCache.get(key);
+    if (!sprite) {
+      // Pad the raster so the outline stays intact when the part rotates.
+      const width = Math.ceil((w + 8) * scale);
+      const height = Math.ceil((h + 8) * scale);
+      const pixels = width * height;
+      if (spriteCache.size >= 96 || pixels > 160_000 || spritePixels + pixels > spritePixelBudget) return false;
+      const canvas = new OffscreenCanvas(width, height);
+      const surface = canvas.getContext('2d');
+      if (!surface) return false;
+      surface.setTransform(scale, 0, 0, scale, width / 2, height / 2);
+      surface.lineJoin = 'round';
+      surface.lineCap = 'round';
+      drawPartBody(surface, part, w, h, radius, options);
+      sprite = canvas.transferToImageBitmap();
+      spriteCache.set(key, sprite);
+      spritePixels += pixels;
+    }
+    const width = sprite.width / scale;
+    const height = sprite.height / scale;
+    ctx.drawImage(sprite, -width / 2, -height / 2, width, height);
+    return true;
+  }
+
   function drawPart(ctx, part, pose, zoom, x, y, options = {}) {
-    const spec = S.partSpec(part);
+    const spec = options.spec ?? S.partSpec(part);
     const radius = spec.radius ?? spec.r ?? 0;
     const w = (spec.w ?? spec.width ?? radius * 2) * zoom;
     const h = (spec.h ?? spec.height ?? radius * 2) * zoom;
@@ -254,13 +306,7 @@
     ctx.translate(x, y);
     ctx.rotate(-(pose.angle || 0));
     if (options.ghost) ctx.globalAlpha = .60;
-    if (part.type === 'wheel') drawWheel(ctx, r);
-    else if (part.type === 'crate') drawCrate(ctx, w, h, part.tag);
-    else if (part.type === 'weight') drawWeight(ctx, w, h);
-    else if (part.type === 'thruster') drawThruster(ctx, w, h, options.power ?? 0, options.time ?? 0);
-    else if (part.type === 'balloon') drawBalloon(ctx, w, h);
-    else if (part.type === 'charge') drawCharge(ctx, w, h);
-    else drawBeam(ctx, w, h, part.type);
+    if (!drawPartSprite(ctx, part, w, h, r, zoom, options)) drawPartBody(ctx, part, w, h, r, options);
     if (options.selected || options.hovered || options.ghost) {
       ctx.globalAlpha = 1;
       ctx.strokeStyle = options.invalid ? '#ff7c69' : options.selected ? '#f5c874' : '#9deddb';

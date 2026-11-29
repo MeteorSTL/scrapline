@@ -31,7 +31,11 @@
     remove(name) { return commit(entries.filter(item => item.name !== name)); },
     async import(file) {
       if (file.size > 500000) throw new Error('Blueprint exceeds the 500 KB limit.');
-      const design = S.validateBlueprint(JSON.parse(await file.text()));
+      const text = await file.text();
+      let source;
+      try { source = JSON.parse(text); }
+      catch { throw new Error('Invalid JSON. Choose a blueprint exported by SCRAPLINE or correct the file syntax.'); }
+      const design = S.validateBlueprint(source, { strict: true });
       return { design, persisted: S.blueprints.save(design, design.name) };
     },
     export(design) {
