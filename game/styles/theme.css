@@ -1,0 +1,989 @@
+/**
+ * SCRAPLINE — Wasteland Engineering Bureau
+ * Industrial Engineering Console & Blueprint UI Design System
+ *
+ * Offline-first: zero external fonts, images, or remote URLs.
+ * Color tokens stay synchronized with game/src/art/palette.js.
+ */
+
+:root {
+  /* Core graphite console surfaces */
+  --sl-bg-deep: #111518;
+  --sl-bg-panel: rgba(23, 29, 34, 0.92);
+  --sl-bg-panel-solid: #191f24;
+  --sl-bg-elevated: #232b32;
+  --sl-bg-well: #0d1013;
+
+  /* Borders & metallic bevels */
+  --sl-border: #34404a;
+  --sl-border-strong: #50606e;
+  --sl-border-subtle: rgba(130, 152, 168, 0.2);
+
+  /* Oxidized steel & wasteland accents */
+  --sl-steel-light: #85929c;
+  --sl-steel-mid: #5a6670;
+  --sl-rust: #964a28;
+  --sl-sand: #a07d56;
+
+  /* Brand & semantic accents */
+  --sl-amber-bright: #f7ca48;
+  --sl-amber: #e5a324;
+  --sl-amber-dark: #996712;
+  --sl-amber-glow: rgba(229, 163, 36, 0.25);
+
+  --sl-teal-bright: #58ebd0;
+  --sl-teal: #3fd0b4;
+  --sl-teal-dark: #1e6e60;
+  --sl-teal-glow: rgba(63, 208, 180, 0.22);
+
+  /* STRESS VISION scale (CONTRACT.md §4) */
+  --sl-stress-safe: #3fd0b4;
+  --sl-stress-warn: #f2c14e;
+  --sl-stress-high: #f08a3c;
+  --sl-stress-crit: #e5483b;
+
+  /* Typography colors */
+  --sl-text: #e9e5dc;
+  --sl-text-secondary: #9ca8b2;
+  --sl-text-muted: #6a7680;
+
+  /* Industrial font stacks (offline system fonts) */
+  --sl-font-ui: "Bahnschrift", "DIN Alternate", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --sl-font-mono: "Cascadia Mono", "Consolas", "SFMono-Regular", ui-monospace, monospace;
+
+  /* Geometry, elevation & motion */
+  --sl-radius-sm: 3px;
+  --sl-radius: 5px;
+  --sl-radius-lg: 8px;
+  --sl-shadow-panel: 0 10px 28px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --sl-shadow-btn: 0 2px 6px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --sl-transition: 140ms ease;
+
+  /* Z-index hierarchy */
+  --sl-z-canvas: 0;
+  --sl-z-hud: 10;
+  --sl-z-toast: 20;
+  --sl-z-menu: 30;
+  --sl-z-modal: 40;
+}
+
+/* ==========================================================================
+   1. Base Reset & Full-Viewport Canvas Shell
+   ========================================================================== */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--sl-bg-deep);
+  color: var(--sl-text);
+  font-family: var(--sl-font-ui);
+  font-size: 13px;
+  line-height: 1.4;
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+.app-shell {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: var(--sl-bg-deep);
+}
+
+#game-canvas,
+.game-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  z-index: var(--sl-z-canvas);
+}
+
+.ui-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: var(--sl-z-hud);
+  pointer-events: none;
+}
+
+.ui-overlay > * {
+  pointer-events: auto;
+}
+
+.hidden,
+[hidden] {
+  display: none !important;
+}
+
+/* Subtle custom dark industrial scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--sl-bg-well);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--sl-border-strong);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--sl-amber);
+}
+
+/* ==========================================================================
+   2. Decorative Industrial Textures (Pure CSS)
+   ========================================================================== */
+
+.hazard-strip {
+  height: 6px;
+  width: 100%;
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--sl-amber) 0px,
+    var(--sl-amber) 8px,
+    #171a1c 8px,
+    #171a1c 16px
+  );
+  border-bottom: 1px solid rgba(0, 0, 0, 0.65);
+}
+
+.blueprint-grid-bg {
+  background-image:
+    linear-gradient(rgba(63, 208, 180, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(63, 208, 180, 0.05) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+/* ==========================================================================
+   3. Console Panels & Collapsible Sidebars
+   ========================================================================== */
+
+.panel {
+  background: var(--sl-bg-panel);
+  border: 1px solid var(--sl-border);
+  border-radius: var(--sl-radius);
+  box-shadow: var(--sl-shadow-panel);
+  backdrop-filter: blur(6px);
+  color: var(--sl-text);
+  overflow: hidden;
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 11px;
+  background: linear-gradient(180deg, #242d35 0%, #1a2127 100%);
+  border-bottom: 1px solid var(--sl-border);
+  font-family: var(--sl-font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--sl-amber-bright);
+}
+
+.panel-header-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--sl-teal);
+  box-shadow: 0 0 8px var(--sl-teal);
+  margin-right: 6px;
+  flex-shrink: 0;
+}
+
+.panel-body {
+  padding: 10px 12px;
+  overflow-y: auto;
+}
+
+.panel-left {
+  position: absolute;
+  top: 56px;
+  left: 12px;
+  width: 248px;
+  max-height: calc(100vh - 156px);
+  display: flex;
+  flex-direction: column;
+  transition: transform var(--sl-transition), opacity var(--sl-transition);
+}
+
+.panel-right {
+  position: absolute;
+  top: 56px;
+  right: 12px;
+  width: 256px;
+  max-height: calc(100vh - 156px);
+  display: flex;
+  flex-direction: column;
+  transition: transform var(--sl-transition), opacity var(--sl-transition);
+}
+
+.panel-left.panel-collapsed {
+  transform: translateX(-224px);
+}
+
+.panel-right.panel-collapsed {
+  transform: translateX(232px);
+}
+
+.panel-toggle {
+  background: transparent;
+  border: 1px solid var(--sl-border);
+  border-radius: var(--sl-radius-sm);
+  color: var(--sl-text-secondary);
+  font-family: var(--sl-font-mono);
+  font-size: 11px;
+  padding: 1px 6px;
+  cursor: pointer;
+  transition: color var(--sl-transition), border-color var(--sl-transition);
+}
+
+.panel-toggle:hover {
+  color: var(--sl-text);
+  border-color: var(--sl-amber);
+}
+
+/* ==========================================================================
+   4. Top Telemetry Bar (HUD)
+   ========================================================================== */
+
+.hud-topbar {
+  position: absolute;
+  top: 8px;
+  left: 12px;
+  right: 12px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 12px;
+  background: var(--sl-bg-panel);
+  border: 1px solid var(--sl-border);
+  border-radius: var(--sl-radius);
+  box-shadow: var(--sl-shadow-panel);
+  backdrop-filter: blur(6px);
+}
+
+.hud-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.hud-title {
+  font-family: var(--sl-font-mono);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: var(--sl-amber-bright);
+  white-space: nowrap;
+}
+
+.hud-divider {
+  width: 1px;
+  height: 18px;
+  background: var(--sl-border);
+}
+
+.hud-mission {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--sl-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hud-stats {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.hud-stat {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  font-family: var(--sl-font-mono);
+}
+
+.hud-stat-label {
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--sl-text-muted);
+}
+
+.hud-stat-value {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--sl-text);
+}
+
+.hud-stat-value.over-budget {
+  color: var(--sl-stress-high);
+}
+
+.hud-mode-pill {
+  padding: 2px 8px;
+  border-radius: var(--sl-radius-sm);
+  font-family: var(--sl-font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  border: 1px solid var(--sl-teal);
+  color: var(--sl-teal-bright);
+  background: var(--sl-teal-glow);
+}
+
+.hud-mode-pill.simulating {
+  border-color: var(--sl-amber);
+  color: var(--sl-amber-bright);
+  background: var(--sl-amber-glow);
+}
+
+.hud-mode-pill.paused {
+  border-color: var(--sl-stress-high);
+  color: var(--sl-stress-high);
+  background: rgba(240, 138, 60, 0.18);
+}
+
+/* ==========================================================================
+   5. Bottom Build & Simulation Toolbar
+   ========================================================================== */
+
+.hud-toolbar {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  background: var(--sl-bg-panel);
+  border: 1px solid var(--sl-border);
+  border-radius: var(--sl-radius);
+  box-shadow: var(--sl-shadow-panel);
+  backdrop-filter: blur(6px);
+}
+
+.tool-group {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  padding-bottom: 1px;
+}
+
+.tool-separator {
+  width: 1px;
+  height: 36px;
+  background: var(--sl-border);
+  margin: 0 4px;
+  flex-shrink: 0;
+}
+
+.part-btn {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 62px;
+  height: 52px;
+  padding: 4px 6px;
+  background: linear-gradient(180deg, #252e36 0%, #1a2127 100%);
+  border: 1px solid var(--sl-border);
+  border-radius: var(--sl-radius-sm);
+  color: var(--sl-text);
+  font-family: var(--sl-font-ui);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: border-color var(--sl-transition), background var(--sl-transition), transform var(--sl-transition);
+}
+
+.part-btn:hover {
+  border-color: var(--sl-border-strong);
+  background: linear-gradient(180deg, #2d3842 0%, #202830 100%);
+  transform: translateY(-1px);
+}
+
+.part-btn.active,
+.part-btn[aria-pressed="true"] {
+  border-color: var(--sl-amber);
+  background: linear-gradient(180deg, rgba(229, 163, 36, 0.24) 0%, rgba(153, 103, 18, 0.18) 100%);
+  box-shadow: 0 0 0 1px var(--sl-amber-dark), inset 0 0 10px var(--sl-amber-glow);
+  color: var(--sl-amber-bright);
+}
+
+.part-btn .part-cost {
+  font-family: var(--sl-font-mono);
+  font-size: 9.5px;
+  color: var(--sl-text-secondary);
+  margin-top: 2px;
+}
+
+.part-btn.active .part-cost {
+  color: var(--sl-amber-bright);
+}
+
+.sim-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.speed-group {
+  display: inline-flex;
+  border: 1px solid var(--sl-border);
+  border-radius: var(--sl-radius-sm);
+  overflow: hidden;
+  background: var(--sl-bg-well);
+}
+
+.speed-group .btn {
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 5px 8px;
+  font-size: 11px;
+}
+
+.speed-group .btn + .btn {
+  border-left: 1px solid var(--sl-border);
+}
+
+/* ==========================================================================
+   6. Industrial Buttons & Keycap Badges
+   ========================================================================== */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: var(--sl-radius-sm);
+  border: 1px solid var(--sl-border-strong);
+  background: linear-gradient(180deg, #2a333c 0%, #1d242a 100%);
+  color: var(--sl-text);
+  font-family: var(--sl-font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  cursor: pointer;
+  box-shadow: var(--sl-shadow-btn);
+  transition: background var(--sl-transition), border-color var(--sl-transition), color var(--sl-transition), transform 80ms ease;
+  white-space: nowrap;
+}
+
+.btn:hover:not(:disabled) {
+  border-color: var(--sl-amber);
+  background: linear-gradient(180deg, #333e49 0%, #242c34 100%);
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.btn-primary,
+.btn-simulate {
+  border-color: var(--sl-amber);
+  background: linear-gradient(180deg, var(--sl-amber) 0%, #c48315 100%);
+  color: #14171a;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+.btn-primary:hover:not(:disabled),
+.btn-simulate:hover:not(:disabled) {
+  border-color: var(--sl-amber-bright);
+  background: linear-gradient(180deg, var(--sl-amber-bright) 0%, var(--sl-amber) 100%);
+  color: #101316;
+}
+
+.btn-accent {
+  border-color: var(--sl-teal);
+  background: linear-gradient(180deg, rgba(63, 208, 180, 0.28) 0%, rgba(30, 110, 96, 0.34) 100%);
+  color: var(--sl-teal-bright);
+}
+
+.btn-accent:hover:not(:disabled) {
+  border-color: var(--sl-teal-bright);
+  background: linear-gradient(180deg, rgba(63, 208, 180, 0.42) 0%, rgba(30, 110, 96, 0.48) 100%);
+}
+
+.btn-danger {
+  border-color: var(--sl-stress-crit);
+  background: linear-gradient(180deg, rgba(229, 72, 59, 0.3) 0%, rgba(150, 38, 28, 0.35) 100%);
+  color: #ffb8b0;
+}
+
+.btn-danger:hover:not(:disabled) {
+  border-color: #ff6b5e;
+  background: linear-gradient(180deg, rgba(229, 72, 59, 0.48) 0%, rgba(168, 42, 32, 0.5) 100%);
+}
+
+.btn-ghost {
+  background: transparent;
+  border-color: var(--sl-border);
+  box-shadow: none;
+  color: var(--sl-text-secondary);
+}
+
+.btn-ghost:hover:not(:disabled) {
+  color: var(--sl-text);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.btn-active,
+.btn[aria-pressed="true"] {
+  border-color: var(--sl-teal);
+  color: var(--sl-teal-bright);
+  background: var(--sl-teal-glow);
+}
+
+.btn-sm {
+  padding: 4px 8px;
+  font-size: 11px;
+}
+
+.btn-lg {
+  padding: 11px 20px;
+  font-size: 14px;
+}
+
+.kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  padding: 1px 5px;
+  border-radius: 3px;
+  border: 1px solid var(--sl-border-strong);
+  border-bottom-width: 2px;
+  background: var(--sl-bg-well);
+  color: var(--sl-amber-bright);
+  font-family: var(--sl-font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.key-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--sl-text-secondary);
+}
+
+/* ==========================================================================
+   7. Parameter Inspector Controls & STRESS VISION Meters
+   ========================================================================== */
+
+.prop-section {
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--sl-border-subtle);
+}
+
+.prop-section:last-child {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.prop-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 7px;
+}
+
+.prop-label {
+  font-size: 11.5px;
+  color: var(--sl-text-secondary);
+}
+
+.prop-value {
+  font-family: var(--sl-font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--sl-text);
+}
+
+.range-input,
+input[type="range"] {
+  width: 100%;
+  accent-color: var(--sl-amber);
+  cursor: pointer;
+}
+
+.text-input,
+select.select-input {
+  width: 100%;
+  padding: 5px 8px;
+  background: var(--sl-bg-well);
+  border: 1px solid var(--sl-border);
+  border-radius: var(--sl-radius-sm);
+  color: var(--sl-text);
+  font-family: var(--sl-font-mono);
+  font-size: 12px;
+}
+
+.text-input:focus,
+select.select-input:focus {
+  outline: none;
+  border-color: var(--sl-teal);
+  box-shadow: 0 0 0 2px var(--sl-teal-glow);
+}
+
+.group-selector {
+  display: flex;
+  gap: 4px;
+}
+
+.group-chip {
+  flex: 1;
+  padding: 4px 6px;
+  border: 1px solid var(--sl-border);
+  border-radius: var(--sl-radius-sm);
+  background: var(--sl-bg-well);
+  color: var(--sl-text-secondary);
+  font-family: var(--sl-font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+  cursor: pointer;
+}
+
+.group-chip.active {
+  border-color: var(--sl-teal);
+  background: var(--sl-teal-glow);
+  color: var(--sl-teal-bright);
+}
+
+/* STRESS VISION bar & legend */
+.stress-bar {
+  width: 100%;
+  height: 8px;
+  background: var(--sl-bg-well);
+  border: 1px solid var(--sl-border);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.stress-fill {
+  height: 100%;
+  width: 0%;
+  background: var(--sl-stress-safe);
+  transition: width 90ms linear, background-color 120ms ease;
+}
+
+.stress-safe { color: var(--sl-stress-safe); }
+.stress-warn { color: var(--sl-stress-warn); }
+.stress-high { color: var(--sl-stress-high); }
+.stress-crit { color: var(--sl-stress-crit); }
+
+.stress-fill.stress-safe { background: var(--sl-stress-safe); }
+.stress-fill.stress-warn { background: var(--sl-stress-warn); }
+.stress-fill.stress-high { background: var(--sl-stress-high); }
+.stress-fill.stress-crit { background: var(--sl-stress-crit); }
+
+.stress-legend {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  margin-top: 6px;
+  font-family: var(--sl-font-mono);
+  font-size: 9.5px;
+  text-align: center;
+}
+
+.stress-legend span {
+  padding: 2px 3px;
+  border-radius: 2px;
+  background: var(--sl-bg-well);
+  border-top: 2px solid currentColor;
+}
+
+/* ==========================================================================
+   8. Main Menu & Mission Selector Overlay
+   ========================================================================== */
+
+.menu-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: var(--sl-z-menu);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: 24px;
+  background: radial-gradient(circle at 50% 38%, rgba(17, 21, 24, 0.35), rgba(10, 13, 16, 0.84));
+}
+
+.menu-card {
+  width: min(760px, 94vw);
+  max-height: 74vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--sl-bg-panel);
+  border: 1px solid var(--sl-border-strong);
+  border-radius: var(--sl-radius);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.65);
+  overflow: hidden;
+}
+
+.menu-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  padding: 16px 20px;
+}
+
+.mission-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+  gap: 10px;
+  padding: 14px 16px;
+  overflow-y: auto;
+}
+
+.mission-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 11px 12px;
+  background: linear-gradient(180deg, #222a31 0%, #181e23 100%);
+  border: 1px solid var(--sl-border);
+  border-radius: var(--sl-radius);
+  text-align: left;
+  cursor: pointer;
+  color: var(--sl-text);
+  transition: border-color var(--sl-transition), transform var(--sl-transition), box-shadow var(--sl-transition);
+}
+
+.mission-card:hover {
+  border-color: var(--sl-amber);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+}
+
+.mission-card-code {
+  font-family: var(--sl-font-mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: var(--sl-teal);
+  text-transform: uppercase;
+}
+
+.mission-card-title {
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--sl-text);
+}
+
+.mission-card-sub {
+  font-size: 11.5px;
+  color: var(--sl-text-secondary);
+}
+
+.mission-card-thumb {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 220 / 104;
+  border-radius: var(--sl-radius-sm);
+  border: 1px solid var(--sl-border);
+  background: var(--sl-bg-well);
+}
+
+.star-rating {
+  display: inline-flex;
+  gap: 3px;
+  font-size: 14px;
+}
+
+.star-filled {
+  color: var(--sl-amber-bright);
+  text-shadow: 0 0 8px var(--sl-amber-glow);
+}
+
+.star-empty {
+  color: var(--sl-border-strong);
+}
+
+/* ==========================================================================
+   9. Result Diagnostics Modal & Hint Banners
+   ========================================================================== */
+
+.modal-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: var(--sl-z-modal);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(9, 12, 15, 0.72);
+  backdrop-filter: blur(4px);
+}
+
+.modal-panel {
+  width: min(480px, 92vw);
+  max-height: 86vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--sl-bg-panel-solid);
+  border: 1px solid var(--sl-border-strong);
+  border-radius: var(--sl-radius);
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.72);
+  overflow: hidden;
+}
+
+.result-banner {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--sl-border);
+  text-align: center;
+}
+
+.result-banner.result-pass {
+  background: linear-gradient(180deg, rgba(63, 208, 180, 0.22) 0%, rgba(25, 31, 36, 0.4) 100%);
+  color: var(--sl-teal-bright);
+}
+
+.result-banner.result-fail {
+  background: linear-gradient(180deg, rgba(229, 72, 59, 0.22) 0%, rgba(25, 31, 36, 0.4) 100%);
+  color: #ff8e83;
+}
+
+.result-banner h2 {
+  margin: 0 0 4px;
+  font-family: var(--sl-font-mono);
+  font-size: 20px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.diag-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 18px;
+}
+
+.diag-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 10px;
+  background: var(--sl-bg-well);
+  border: 1px solid var(--sl-border-subtle);
+  border-radius: var(--sl-radius-sm);
+  font-family: var(--sl-font-mono);
+  font-size: 12px;
+}
+
+.modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 18px;
+  border-top: 1px solid var(--sl-border);
+  background: rgba(13, 16, 19, 0.65);
+}
+
+.hint-banner {
+  position: absolute;
+  top: 56px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: min(560px, 60vw);
+  padding: 7px 14px;
+  background: var(--sl-bg-panel);
+  border: 1px solid var(--sl-teal-dark);
+  border-left: 3px solid var(--sl-teal);
+  border-radius: var(--sl-radius-sm);
+  box-shadow: var(--sl-shadow-panel);
+  color: var(--sl-text);
+  font-size: 12px;
+  text-align: center;
+  z-index: var(--sl-z-toast);
+}
+
+.toast {
+  position: absolute;
+  bottom: 84px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 7px 14px;
+  background: #14191e;
+  border: 1px solid var(--sl-amber);
+  border-radius: var(--sl-radius-sm);
+  box-shadow: var(--sl-shadow-panel);
+  color: var(--sl-amber-bright);
+  font-family: var(--sl-font-mono);
+  font-size: 12px;
+  z-index: var(--sl-z-toast);
+}
+
+/* ==========================================================================
+   10. Compact Desktop Viewport Safeguards (e.g., 1280x720)
+   ========================================================================== */
+
+@media (max-width: 1366px) {
+  .panel-left {
+    width: 224px;
+  }
+
+  .panel-right {
+    width: 232px;
+  }
+
+  .part-btn {
+    min-width: 56px;
+    height: 48px;
+    font-size: 10.5px;
+  }
+}

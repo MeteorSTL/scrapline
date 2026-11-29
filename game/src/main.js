@@ -1,0 +1,231 @@
+(function (S) {
+  'use strict';
+
+  const { byId, button, element } = S.dom;
+  const canvas = byId('yard');
+  const camera = S.createCamera();
+  const renderer = S.createRenderer(canvas);
+  const audio = S.createAudio();
+  const levels = S.levels.filter(level => level.available !== false);
+  const sandboxes = S.sandboxMissions;
+  const prefs = { muted: false, volume: 0.65, grid: true };
+  try {
+    const saved = JSON.parse(localStorage.getItem('scrapline.settings.v1'));
+    if (typeof saved?.muted === 'boolean') prefs.muted = saved.muted;
+    if (typeof saved?.grid === 'boolean') prefs.grid = saved.grid;
+    if (Number.isFinite(saved?.volume)) prefs.volume = Math.min(1, Math.max(0, saved.volume));
+  } catch {}
+  let stress = false;
+  let noticeTimer;
+  let hud;
+  let input;
+  let liveId = 0;
+  let lastReadout = 0;
+
+  const notify = message => {
+    clearTimeout(noticeTimer);
+    const node = byId('notice');
+    node.textContent = message;
+    node.hidden = false;
+    noticeTimer = setTimeout(() => { node.hidden = true; }, 3100);
+  };
+
+  const game = S.createGame(() => hud?.update(), notify);
+  const editor = game.editor;
+  const focus = () => canvas.focus({ preventScroll: true });
+  const blocked = () => Boolean(document.querySelector('dialog[open]'));
+  const livePlacement = () => game.mode !== 'build' && game.mission.sandbox && editor.tool.kind === 'part';
+
+  function persistPrefs() {
+    audio.setMuted(prefs.muted);
+    audio.setVolume(prefs.volume);
+    try { localStorage.setItem('scrapline.settings.v1', JSON.stringify(prefs)); } catch {}
+  }
+
+  function openModal(dialog) {
+    if (dialog.open) return;
+    game.pause();
+    input?.clear();
+    dialog.showModal();
+  }
+
+  function resize() {
+    const { clientWidth: width, clientHeight: height } = canvas;
+    camera.view.width = Math.max(1, width);
+    camera.view.height = Math.max(1, height);
+  }
+
+  function load(mission, design) {
+    input.clear();
+    game.load(mission, design);
+    resize();
+    camera.fit(mission);
+    byId('objectives').open = camera.view.width > 680;
+    byId('notice').hidden = true;
+    focus();
+  }
+
+  function reset() {
+    game.reset();
+    input.clear();
+    focus();
+  }
+
+  function action(name) {
+    if (name === 'run' || name === 'pause') {
+      if (name === 'pause' && game.mode === 'build') return;
+      if (game.mode === 'simulate') game.pause();
+      else game.run();
+      return;
+    }
+    if (name === 'reset') return reset();
+    if (name === 'fit') return camera.fit(game.mission);
+    if (name === 'stress') stress = !stress;
+    if (name === 'grid') {
+      prefs.grid = !prefs.grid;
+      persistPrefs();
+    }
+    if (game.mode === 'build') {
+      if (name === 'rotateLeft') editor.rotate(Math.PI / 12);
+      if (name === 'rotateRight') editor.rotate(-Math.PI / 12);
+      if (['remove', 'undo', 'redo', 'duplicate', 'cancel'].includes(name)) editor[name]();
+    }
+    hud.update();
+  }
+
+  function selectTool(kind, type) {
+    if (game.mode === 'build' || game.mission.sandbox && ['select', 'part'].includes(kind)) editor.setTool(kind, type);
+  }
+
+  function listDemos() {
+    const dialog = byId('utility-dialog');
+    const area = byId('utility-content');
+    byId('utility-title').textContent = 'Yard demo rigs';
+    area.replaceChildren(element('p', 'Demos open in the proving yard so you can test and rebuild them.'));
+    const list = element('div', '', 'sandbox-list');
+    for (const demo of S.demos) {
+      list.append(button(demo.name + ' · ' + demo.description, () => {
+        dialog.close();
+        load(sandboxes[0], demo.design);
+        notify(demo.controls || demo.hint || 'Use the field manual to check the control groups.');
+      }, 'contract-button'));
+    }
+    area.append(list);
+    openModal(dialog);
+  }
+
+  const menu = S.createMenu({ levels, sandboxes, load, openModal, game, prefs, persistPrefs,
+    onLibraryLoad: design => load(sandboxes[0], design) });
+  const showResult = S.createResults(openModal, reset, load);
+  hud = S.createHud({
+    game, action, selectTool, listDemos, grid: () => prefs.grid, stress: () => stress, place: livePlacement,
+    clear: () => editor.replace({ version: 1, name: 'Untitled rig', parts: [], joints: [] }, true),
+    inputFocus: focus,
+  });
+
+  const pointerRadius = () => 8 / camera.view.zoom;
+  const atBody = point => {
+    const bodies = [...game.physics.bodies.values()].map(body => {
+      const part = body.getUserData();
+      const position = body.getPosition();
+      return { ...part, x: position.x, y: position.y, angle: body.getAngle() };
+    });
+    return S.geometry.hitPart(point, bodies);
+  };
+
+  input = S.bindInput(canvas, camera, {
+    blocked, action,
+    slot(key) {
+      hud.showParts();
+      if (key === 0) selectTool('select');
+      else if (S.partTools[key - 1]) selectTool('part', S.partTools[key - 1][0]);
+    },
+    press(point, shift) {
+      if (game.mode === 'build') {
+        if (editor.tool.kind !== 'terrain') return editor.press(point, { snap: prefs.grid, shift, radius: pointerRadius() });
+        if ((editor.design.terrain?.length ?? 0) >= 60) return notify('The yard has reached its terrain block limit.');
+        if (!S.geometry.inside(point, game.mission.buildZone)) return notify('Place terrain inside the marked work area.');
+        return editor.addTerrain({ kind: 'box', ...S.geometry.gridPoint(point, prefs.grid), w: 2.5, h: 0.65, angle: 0 });
+      }
+      if (!game.mission.sandbox) return;
+      if (livePlacement()) {
+        if (!S.geometry.inside(point, game.mission.buildZone) || game.physics.bodies.size >= 180) return notify('Spawn inside the work area with fewer than 180 parts.');
+        const part = { ...editor.makePart(point, prefs.grid), id: 'live-' + ++liveId };
+        game.physics.addPart(part);
+        S.emit('part:placed', { part });
+      } else if (game.mode === 'simulate') {
+        const part = atBody(point);
+        if (part) game.physics.startDrag(part.id, point);
+      }
+    },
+    move(point) {
+      if (game.mode === 'build' || livePlacement()) editor.move(point, prefs.grid, pointerRadius());
+      else if (game.mission.sandbox) game.physics.moveDrag(point);
+    },
+    release() { editor.release(); game.physics?.endDrag(); },
+    leave() { editor.leave(); },
+  });
+
+  function unlockAudio() {
+    audio.enable();
+    persistPrefs();
+  }
+  document.addEventListener('pointerdown', unlockAudio, { once: true });
+  document.addEventListener('keydown', unlockAudio, { once: true });
+  document.addEventListener('click', event => {
+    if (event.target.closest('button') && !event.target.closest('#tool-list')) S.emit('ui:click');
+  });
+
+  const resizeObserver = new ResizeObserver(() => {
+    const ratio = camera.view.width / camera.view.height;
+    resize();
+    const nextRatio = camera.view.width / camera.view.height;
+    if (game.mission && Math.abs(ratio - nextRatio) > 0.25) camera.fit(game.mission);
+  });
+  resizeObserver.observe(canvas);
+  load(levels[0] || sandboxes[0]);
+  menu.show();
+
+  S.startLoop(() => game.mode === 'simulate' ? game.speed : 0, dt => {
+    game.step(dt, input.controls());
+  }, (time, alpha) => {
+    const controls = input.controls();
+    const building = game.mode === 'build';
+    renderer.draw({
+      view: camera.view, mission: game.scene, design: editor.design, physics: game.physics,
+      selection: building ? editor.selection : null, hover: building ? editor.hover : null,
+      ghost: building || livePlacement() ? editor.ghost : null, jointDraft: building ? editor.jointDraft : null,
+      selectedJoint: building ? editor.selectedJoint : null, tool: editor.tool,
+      stress, time, mode: game.mode, controls, grid: prefs.grid, showMass: building && stress,
+      poses: game.interpolate(alpha),
+    });
+    const powered = game.physics && ([...game.physics.drive.values()].some(Boolean) ||
+      [...game.physics.joints.values()].some(entry => ['motor', 'piston'].includes(entry.data.type) &&
+        (entry.data.params?.autorun || Math.abs(controls[entry.data.group]) > 0)));
+    audio.update({ running: game.mode === 'simulate', power: powered ? 1 : 0 });
+    if (time - lastReadout >= 0.12 && !building) {
+      lastReadout = time;
+      hud.updateReadouts();
+    }
+  });
+
+  function finish({ result }) {
+    const following = levels[levels.indexOf(game.mission) + 1];
+    showResult(game.mission, result, following);
+  }
+  S.on('mission:complete', finish);
+  S.on('mission:failed', finish);
+
+  if (location.protocol !== 'file:') {
+    Promise.allSettled([
+      import('./art/palette.js'), import('./art/backdrop.js'), import('./art/logo.js'), import('./art/mission-cards.js'),
+    ]).then(modules => {
+      S.art ??= {};
+      for (const module of modules) {
+        if (module.status === 'fulfilled') Object.assign(S.art, module.value);
+        else console.warn('Optional artwork could not load.', module.reason);
+      }
+      menu.refreshArt();
+    }).catch(error => console.warn('Artwork could not be drawn.', error));
+  }
+})(globalThis.SCRAPLINE);

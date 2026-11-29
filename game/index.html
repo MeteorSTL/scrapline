@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>SCRAPLINE — Wasteland Engineering Bureau</title>
+  <link rel="stylesheet" href="styles/theme.css">
+  <link rel="stylesheet" href="styles/console.css">
+</head>
+<body>
+  <main id="app" class="workbench">
+    <header class="console-header">
+      <button id="dispatch" class="wordmark" title="Open dispatch menu">
+        <span class="brand-mark" aria-hidden="true"></span><span>SCRAPLINE<small>WASTELAND ENGINEERING BUREAU</small></span>
+      </button>
+      <div class="shift-title"><span id="shift-kind">FIELD CONTRACT</span><strong id="shift-name">FIRST SHIFT</strong></div>
+      <div class="header-buttons">
+        <button id="library" title="Blueprint library">Blueprints</button>
+        <button id="settings" title="Sound and display settings">Settings</button>
+        <button id="help" title="Controls and field manual">Manual</button>
+      </div>
+    </header>
+
+    <section class="stage" aria-label="Engineering work area">
+      <canvas id="yard" tabindex="0" aria-label="Physics work area"></canvas>
+      <div class="stage-readouts">
+        <div id="mode-label" class="chip mode-chip">BUILD</div>
+        <div id="time-label" class="chip" hidden>00.0 S</div>
+      </div>
+      <details id="objectives" class="panel objective-panel" open>
+        <summary>Field brief</summary>
+        <div class="panel-content">
+          <p id="objective-description"></p>
+          <div id="goal-list" class="goal-list"></div>
+          <div id="metrics" class="metrics"></div>
+          <button id="hint" class="text-button">Field note</button>
+          <p id="hint-copy" class="hint" hidden></p>
+        </div>
+      </details>
+      <details id="inspector" class="panel inspector-panel" hidden open>
+        <summary>Inspector</summary>
+        <div id="inspector-fields" class="panel-content"></div>
+      </details>
+      <div id="stress-key" class="stress-key panel" hidden>
+        <strong>LOAD INDEX</strong><span>SAFE</span><i></i><span>OVERLOAD</span>
+      </div>
+      <div id="notice" class="notice" role="status" hidden></div>
+      <div class="stage-caption">
+        <span id="tool-guide"></span>
+        <button id="fit" title="Fit work area (H)">Fit view</button>
+      </div>
+    </section>
+
+    <section class="tool-bay" aria-label="Build and simulation controls">
+      <div class="bay-tabs">
+        <div class="tool-tabs" role="group" aria-label="Tool categories">
+          <button id="tab-parts" data-tool-tab="parts" aria-pressed="true">Parts</button>
+          <button id="tab-joints" data-tool-tab="joints" aria-pressed="false">Joints</button>
+          <button id="tab-yard" data-tool-tab="yard" aria-pressed="false" hidden>Yard</button>
+        </div>
+        <div class="utility-tools">
+          <button id="undo" title="Undo (Ctrl+Z)">↶ <span>Undo</span></button>
+          <button id="redo" title="Redo (Ctrl+Y)">↷ <span>Redo</span></button>
+          <button id="grid" title="Toggle snap grid (G)" aria-pressed="true">Snap</button>
+        </div>
+      </div>
+      <div class="bay-body">
+        <div id="tool-list" class="tool-list"></div>
+        <div class="run-controls">
+          <button id="stress" title="Stress vision (F)" aria-pressed="false"><span class="signal-icon" aria-hidden="true">◆</span> Stress vision</button>
+          <label class="speed-label"><span class="sr-only">Simulation speed</span>
+            <select id="speed" title="Simulation speed">
+              <option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option>
+            </select>
+          </label>
+          <button id="reset" title="Return to build (R)">Reset</button>
+          <button id="run" class="primary-button" title="Start simulation (Tab)">▶ Simulate</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="menu-dialog" class="dispatch-dialog">
+    <div class="dispatch-content">
+      <div class="dispatch-masthead">
+        <div class="brand-mark large" aria-hidden="true"></div>
+        <div class="dispatch-brand">
+          <div class="eyebrow">Wasteland Engineering Bureau</div>
+          <h1 id="dispatch-title">SCRAPLINE</h1>
+          <canvas id="dispatch-art" aria-hidden="true" hidden></canvas>
+        </div>
+        <button id="close-menu" class="dismiss" aria-label="Return to the workshop">×</button>
+      </div>
+      <p class="dispatch-line">Build a rig. Put it under load. Bring the cargo home.</p>
+      <div class="dispatch-layout">
+        <section><h2>Engineering contracts</h2><div id="contract-list" class="contract-list"></div></section>
+        <section class="dispatch-side"><h2>Free sandbox</h2><div id="sandbox-list" class="sandbox-list"></div>
+          <div class="menu-links">
+            <button id="menu-library">Blueprint library</button><button id="menu-help">Field manual</button><button id="menu-settings">Settings</button>
+          </div>
+        </section>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="utility-dialog" class="utility-dialog">
+    <div class="dialog-heading"><h2 id="utility-title"></h2><button id="close-utility" class="dismiss" aria-label="Close dialog">×</button></div>
+    <div id="utility-content"></div>
+  </dialog>
+
+  <dialog id="result-dialog" class="result-dialog">
+    <div class="dialog-heading"><div><p id="result-kicker" class="eyebrow"></p><h2 id="result-title"></h2></div><button id="close-result" class="dismiss" aria-label="Close field report">×</button></div>
+    <div id="result-content"></div>
+    <div class="dialog-actions">
+      <button id="result-build">Return to build</button><button id="result-next" class="primary-button">Next contract</button>
+    </div>
+  </dialog>
+
+  <script defer src="src/core/events.js"></script>
+  <script defer src="src/parts/catalog.js"></script>
+  <script defer src="src/physics/contacts.js"></script>
+  <script defer src="src/physics/constraints.js"></script>
+  <script defer src="src/physics/solver.js"></script>
+  <script defer src="src/physics/bodies.js"></script>
+  <script defer src="src/physics/joints.js"></script>
+  <script defer src="src/physics/stress.js"></script>
+  <script defer src="src/physics/world.js"></script>
+  <script defer src="src/core/camera.js"></script>
+  <script defer src="src/core/loop.js"></script>
+  <script defer src="src/builder/history.js"></script>
+  <script defer src="src/builder/snap.js"></script>
+  <script defer src="src/builder/tools.js"></script>
+  <script defer src="src/builder/editor.js"></script>
+  <script defer src="src/controls/input.js"></script>
+  <script defer src="src/core/state.js"></script>
+  <script defer src="src/missions/levels.js"></script>
+  <script defer src="src/missions/rating.js"></script>
+  <script defer src="src/missions/judge.js"></script>
+  <script defer src="src/sandbox/sandbox.js"></script>
+  <script defer src="src/sandbox/demos.js"></script>
+  <script defer src="src/blueprints/validate.js"></script>
+  <script defer src="src/blueprints/store.js"></script>
+  <script defer src="src/render/draw-parts.js"></script>
+  <script defer src="src/render/draw-terrain.js"></script>
+  <script defer src="src/render/fx.js"></script>
+  <script defer src="src/render/renderer.js"></script>
+  <script defer src="src/audio/sfx.js"></script>
+  <script defer src="src/ui/menu.js"></script>
+  <script defer src="src/ui/panels.js"></script>
+  <script defer src="src/ui/hud.js"></script>
+  <script defer src="src/ui/results.js"></script>
+  <script defer src="src/main.js"></script>
+</body>
+</html>

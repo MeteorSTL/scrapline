@@ -1,0 +1,205 @@
+(function (S) {
+  'use strict';
+
+  const { vec, add, sub, mul, dot, cross, magnitude, rotate, clamp } = S.bodyMath;
+  const { Contact, collisionShape, collision } = S.rigidContacts;
+
+  function polygonMass(vertices, density) {
+    let area = 0;
+    let inertia = 0;
+    vertices.forEach((a, i) => {
+      const b = vertices[(i + 1) % vertices.length];
+      const edge = cross(a, b);
+      area += edge / 2;
+      inertia += edge * (dot(a, a) + dot(a, b) + dot(b, b)) / 12;
+    });
+    return { mass: Math.abs(area) * density, inertia: Math.abs(inertia) * density };
+  }
+
+  const circle = radius => ({ radius });
+  const polygon = vertices => ({ vertices });
+
+  function box(hw, hh, center = vec(), angle = 0) {
+    const corners = [vec(-hw, -hh), vec(hw, -hh), vec(hw, hh), vec(-hw, hh)];
+    return polygon(corners.map(point => add(center, rotate(point, angle))));
+  }
+
+  class Fixture {
+    constructor(body, shape, options) {
+      this.body = body;
+      this.shape = shape;
+      this.friction = options.friction ?? 0.5;
+      this.restitution = options.restitution ?? 0;
+    }
+
+    getBody() { return this.body; }
+  }
+
+  class Body {
+    constructor(id, options) {
+      this.id = id;
+      this.options = options;
+      this.position = options.position ?? vec();
+      this.angle = options.angle ?? 0;
+      this.velocity = vec();
+      this.spin = 0;
+      this.force = vec();
+      this.fixtures = [];
+      this.mass = 0;
+      this.inertia = 0;
+      this.invMass = 0;
+      this.invInertia = 0;
+    }
+
+    isDynamic() { return this.options.type === 'dynamic'; }
+    getUserData() { return this.options.userData; }
+    getPosition() { return this.position; }
+    getWorldCenter() { return this.position; }
+    getAngle() { return this.angle; }
+    getMass() { return this.mass; }
+    getLinearVelocity() { return this.velocity; }
+    getAngularVelocity() { return this.spin; }
+    getWorldVector(local) { return rotate(local, this.angle); }
+    getLocalVector(world) { return rotate(world, -this.angle); }
+    getWorldPoint(local) { return add(this.position, this.getWorldVector(local)); }
+    getLocalPoint(world) { return this.getLocalVector(sub(world, this.position)); }
+    setAwake() { /* Bodies currently integrate on all active simulation ticks. */ }
+
+    createFixture(shape, options = {}) {
+      const fixture = new Fixture(this, shape, options);
+      this.fixtures.push(fixture);
+      if (!this.isDynamic()) return fixture;
+      const density = options.density ?? 1;
+      if (shape.radius) {
+        const mass = Math.PI * shape.radius ** 2 * density;
+        this.mass += mass;
+        this.inertia += 0.5 * mass * shape.radius ** 2;
+      } else {
+        const { mass, inertia } = polygonMass(shape.vertices, density);
+        this.mass += mass;
+        this.inertia += inertia;
+      }
+      this.invMass = 1 / (this.mass || 1);
+      this.invInertia = 1 / (this.inertia || 1);
+      return fixture;
+    }
+
+    applyForceToCenter(force) { this.force = add(this.force, force); }
+
+    applyLinearImpulse(impulse, point) {
+      this.velocity = add(this.velocity, mul(impulse, this.invMass));
+      this.spin += cross(sub(point, this.position), impulse) * this.invInertia;
+    }
+
+    integrateForces(gravity, dt) {
+      const acceleration = add(gravity, mul(this.force, this.invMass));
+      this.velocity = mul(add(this.velocity, mul(acceleration, dt)), 1 / (1 + dt * (this.options.linearDamping ?? 0)));
+      this.spin /= 1 + dt * (this.options.angularDamping ?? 0);
+    }
+
+    integratePose(dt) {
+      const speed = magnitude(this.velocity);
+      if (speed > 42) this.velocity = mul(this.velocity, 42 / speed);
+      this.spin = clamp(this.spin, -45, 45);
+      this.position = add(this.position, mul(this.velocity, dt));
+      this.angle += this.spin * dt;
+    }
+  }
+
+  class World {
+    constructor(options) {
+      this.gravity = options.gravity;
+      this.bodies = new Set();
+      this.constraints = new Set();
+      this.listeners = new Map();
+      this.nextId = 1;
+    }
+
+    setGravity(gravity) { this.gravity = gravity; }
+
+    createBody(options) {
+      const body = new Body(this.nextId++, options);
+      this.bodies.add(body);
+      return body;
+    }
+
+    destroyBody(body) {
+      this.bodies.delete(body);
+      for (const joint of this.constraints) {
+        if (joint.bodyA === body || joint.bodyB === body) this.constraints.delete(joint);
+      }
+    }
+
+    createJoint(joint) {
+      this.constraints.add(joint);
+      return joint;
+    }
+
+    destroyJoint(joint) { this.constraints.delete(joint); }
+
+    on(name, handler) {
+      if (!this.listeners.has(name)) this.listeners.set(name, new Set());
+      this.listeners.get(name).add(handler);
+    }
+
+    gatherContacts() {
+      const exclusions = new Map();
+      for (const joint of this.constraints) {
+        if (joint.collideConnected) continue;
+        if (!exclusions.has(joint.bodyA)) exclusions.set(joint.bodyA, new Set());
+        exclusions.get(joint.bodyA).add(joint.bodyB);
+      }
+      const shapes = [];
+      for (const body of this.bodies) {
+        for (const fixture of body.fixtures) shapes.push({ fixture, geometry: collisionShape(fixture) });
+      }
+      shapes.sort((a, b) => a.geometry.minX - b.geometry.minX);
+      const contacts = [];
+      for (let i = 0; i < shapes.length; i++) {
+        const first = shapes[i];
+        const a = first.fixture.body;
+        for (let j = i + 1; j < shapes.length; j++) {
+          const second = shapes[j];
+          if (second.geometry.minX >= first.geometry.maxX) break;
+          const b = second.fixture.body;
+          if (a === b || (!a.invMass && !b.invMass) || exclusions.get(a)?.has(b) || exclusions.get(b)?.has(a)) continue;
+          const geometry = collision(first.geometry, second.geometry);
+          if (geometry) contacts.push(new Contact(first.fixture, second.fixture, geometry));
+        }
+      }
+      return contacts;
+    }
+
+    step(dt, velocityIterations, positionIterations) {
+      const dynamic = [...this.bodies].filter(body => body.isDynamic());
+      const joints = [...this.constraints];
+      const activeSpeed = dynamic.reduce((speed, body) => Math.max(speed, magnitude(body.velocity)), 0);
+      const substeps = activeSpeed > 15 ? 4 : 2;
+      const interval = dt / substeps;
+      for (const joint of joints) joint.beginStep();
+      for (let k = 0; k < substeps; k++) {
+        for (const body of dynamic) {
+          body.integrateForces(this.gravity, interval);
+          body.integratePose(interval);
+        }
+        const contacts = this.gatherContacts();
+        for (const joint of joints) joint.prepare(interval);
+        for (let i = 0; i < velocityIterations; i++) {
+          for (const joint of joints) joint.solveVelocity();
+          for (const contact of contacts) contact.solveVelocity();
+        }
+        for (const joint of joints) joint.finishSubstep();
+        for (const contact of contacts) contact.separate();
+        for (let i = 0; i < positionIterations; i++) {
+          for (const joint of joints) joint.solvePosition();
+        }
+        for (const handler of this.listeners.get('post-solve') ?? []) {
+          for (const contact of contacts) handler(contact, { normalImpulses: contact.rows.map(row => row.normalImpulse) });
+        }
+      }
+      for (const body of dynamic) body.force = vec();
+    }
+  }
+
+  S.rigidBodyEngine = { Vec2: vec, Circle: circle, Polygon: polygon, Box: box, World, ...S.rigidJoints };
+}(globalThis.SCRAPLINE = globalThis.SCRAPLINE || {}));

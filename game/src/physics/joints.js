@@ -1,0 +1,63 @@
+(function (S) {
+  'use strict';
+
+  function controlValue(controls, data) {
+    const input = data.params?.autorun === true ? 1 : Number(controls[data.group]) || 0;
+    return Math.max(-1, Math.min(1, input)) * (data.invert ? -1 : 1);
+  }
+
+  function buildConstraint(engine, data, bodyA, bodyB) {
+    const { Vec2 } = engine;
+    const a = Vec2(data.ax, data.ay);
+    const b = Vec2(data.bx ?? data.ax, data.by ?? data.ay);
+    const distance = Math.max(0.12, Math.hypot(b.x - a.x, b.y - a.y));
+    const opts = {
+      bodyA,
+      bodyB,
+      localAnchorA: bodyA.getLocalPoint(a),
+      localAnchorB: bodyB.getLocalPoint(b),
+      // The virtual ground body owns every terrain fixture, including distant walls.
+      collideConnected: data.a === 'ground' || data.b === 'ground',
+    };
+    const param = (key, fallback) => S.jointParam(data, key, fallback);
+    switch (data.type) {
+      case 'weld':
+        return new engine.WeldJoint(opts);
+      case 'hinge':
+      case 'motor':
+        return new engine.RevoluteJoint({ ...opts, enableMotor: false, maxMotorTorque: data.type === 'motor' ? param('torque') : 0 });
+      case 'spring':
+        return new engine.DistanceJoint({ ...opts, length: param('length', distance), frequencyHz: param('stiffness'), dampingRatio: param('damping') });
+      case 'rope':
+        return new engine.RopeJoint({ ...opts, maxLength: param('length', distance) });
+      case 'piston': {
+        const angle = Number.isFinite(data.params?.axisAngle) ? data.params.axisAngle : distance > 0.12 ? Math.atan2(b.y - a.y, b.x - a.x) : bodyA.getAngle();
+        const stroke = param('stroke');
+        return new engine.PrismaticJoint({
+          ...opts,
+          localAxisA: bodyA.getLocalVector(Vec2(Math.cos(angle), Math.sin(angle))),
+          enableLimit: true,
+          lowerTranslation: data.params?.oneWay === true ? 0 : -stroke / 2,
+          upperTranslation: data.params?.oneWay === true ? stroke : stroke / 2,
+          enableMotor: data.params?.passive !== true,
+          motorSpeed: 0,
+          maxMotorForce: param('force'),
+        });
+      }
+      default:
+        return null;
+    }
+  }
+
+  function driveConstraint(entry, controls) {
+    const { joint, data } = entry;
+    if (data.type !== 'motor' && data.type !== 'piston') return;
+    const drive = controlValue(controls, data);
+    if (entry.drive === drive) return;
+    entry.drive = drive;
+    if (data.type === 'motor') joint.enableMotor(drive !== 0 || data.params?.brake === true);
+    joint.setMotorSpeed(S.jointParam(data, 'speed') * drive);
+  }
+
+  Object.assign(S, { controlValue, buildConstraint, driveConstraint });
+}(globalThis.SCRAPLINE = globalThis.SCRAPLINE || {}));
