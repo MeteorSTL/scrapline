@@ -83,29 +83,53 @@
     return segments;
   }
 
-  function buildExclusionRanges(mission) {
-    const blocked = [];
-    if (!mission) return blocked;
+  function partFootprintHalfW(part) {
+    const p = part && part.params ? part.params : {};
+    const radius = Number(p.radius) || 0;
+    if (radius > 0) return radius;
+    const size = Number(p.size) || 0;
+    if (size > 0) return size * 0.55;
+    const w = Number(p.length) || 2.6;
+    const h = Number(p.height) || 0.4;
+    const angle = Number(part.angle) || 0;
+    return 0.5 * (Math.abs(w * Math.cos(angle)) + Math.abs(h * Math.sin(angle)));
+  }
 
-    for (const goal of mission.goals || []) {
-      if (goal?.zone) {
-        blocked.push({
-          x0: goal.zone.x - 0.9,
-          x1: goal.zone.x + goal.zone.w + 0.9,
-          y0: goal.zone.y - 1.2,
-          y1: goal.zone.y + goal.zone.h + 1.2,
-        });
+  function buildExclusionRanges(mission, design) {
+    const blocked = [];
+
+    if (mission) {
+      for (const goal of mission.goals || []) {
+        if (goal?.zone) {
+          blocked.push({
+            x0: goal.zone.x - 1.1,
+            x1: goal.zone.x + goal.zone.w + 1.1,
+            y0: goal.zone.y - 1.5,
+            y1: goal.zone.y + goal.zone.h + 1.5,
+          });
+        }
+      }
+      for (const marker of mission.markers || []) {
+        if (Number.isFinite(marker?.x) && Number.isFinite(marker?.y)) {
+          blocked.push({ x0: marker.x - 2.0, x1: marker.x + 2.0, y0: marker.y - 2.0, y1: marker.y + 2.0 });
+        }
       }
     }
-    for (const marker of mission.markers || []) {
-      if (Number.isFinite(marker?.x) && Number.isFinite(marker?.y)) {
-        blocked.push({ x0: marker.x - 1.8, x1: marker.x + 1.8, y0: marker.y - 1.8, y1: marker.y + 1.8 });
-      }
-    }
-    const items = [...(mission.props || []), ...(mission.starter?.parts || [])];
+
+    const items = [
+      ...(mission?.props || []),
+      ...(mission?.starter?.parts || []),
+      ...(design?.parts || []),
+    ];
     for (const part of items) {
       if (Number.isFinite(part?.x) && Number.isFinite(part?.y)) {
-        blocked.push({ x0: part.x - 1.6, x1: part.x + 1.6, y0: part.y - 2.2, y1: part.y + 1.6 });
+        const halfW = Math.max(0.8, partFootprintHalfW(part));
+        blocked.push({
+          x0: part.x - halfW - 1.55,
+          x1: part.x + halfW + 1.55,
+          y0: part.y - 11.0,
+          y1: part.y + 2.0,
+        });
       }
     }
     return blocked;
@@ -483,7 +507,7 @@
   /**
    * Draws deterministic, non-interactive ground surface scenery props along the
    * playable terrain crust. Does not affect physics and stays clear of drop zones,
-   * piers, and starting equipment.
+   * piers, starting contract props, and demo/initial rig parts.
    *
    * @param {CanvasRenderingContext2D} ctx
    * @param {{ width: number, height: number, camX: number, camY: number, zoom: number }} view
@@ -491,8 +515,9 @@
    * @param {Array} terrain
    * @param {number} [timeSec=0]
    * @param {object} [mission] - Optional mission metadata used to avoid drop zones and markers
+   * @param {object} [design] - Optional initial/demo design snapshot whose parts should stay clear
    */
-  function drawGroundProps(ctx, view, themeId, terrain, timeSec = 0, mission = null) {
+  function drawGroundProps(ctx, view, themeId, terrain, timeSec = 0, mission = null, design = null) {
     if (!ctx || !view || !(view.zoom > 0) || !Array.isArray(terrain) || !terrain.length) return;
     const z = view.zoom;
     if (z < 10) return;
@@ -500,13 +525,13 @@
     const segments = extractSurfaceSegments(terrain);
     if (!segments.length) return;
 
-    const blocked = buildExclusionRanges(mission);
+    const blocked = buildExclusionRanges(mission, design);
     const theme = String(themeId || 'proving_ground');
     const t = Number.isFinite(timeSec) ? timeSec : 0;
 
     ctx.save();
-    // Balanced alpha keeps clusters readable in small thumbnails while clearly background scenery
-    ctx.globalAlpha = 0.88;
+    // Gently muted alpha keeps clusters crisp in thumbnails while separating from foreground steel
+    ctx.globalAlpha = 0.80;
 
     for (let sIdx = 0; sIdx < segments.length; sIdx += 1) {
       const seg = segments[sIdx];

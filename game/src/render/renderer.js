@@ -348,7 +348,7 @@
       const building = frame.mode === 'build';
       if (building && grid) S.drawBuildGrid(ctx, view, mission.buildZone, project);
       S.drawTerrain(ctx, view, mission.terrain || [], mission.theme, project);
-      S.art?.drawGroundProps?.(ctx, view, mission.theme, mission.terrain || [], time, mission);
+      S.art?.drawGroundProps?.(ctx, view, mission.theme, mission.terrain || [], time, mission, design);
       if (building && mission.buildZone && !mission.sandbox && !mission.isSandbox) {
         S.drawZone(ctx, mission.buildZone, mission.buildZone.label || 'FABRICATION AREA', project, view, 'build');
       }
