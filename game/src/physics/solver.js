@@ -148,6 +148,29 @@
       this.listeners.get(name).add(handler);
     }
 
+    // Pairs that already overlap when the simulation starts and that `sameAssembly` says belong to one jointed
+    // structure stop colliding with each other: a brace laid across a neighbouring deck plate would otherwise fight
+    // its own welds from the first step. Every other pair, the same parts once apart included, still collides.
+    ignoreStartingOverlaps(sameAssembly) {
+      this.ignoredPairs = new Map();
+      const shapes = [];
+      for (const body of this.bodies) {
+        if (!body.invMass) continue;
+        for (const fixture of body.fixtures) shapes.push({ body, geometry: collisionShape(fixture) });
+      }
+      for (let i = 0; i < shapes.length; i++) {
+        for (let j = i + 1; j < shapes.length; j++) {
+          const a = shapes[i].body;
+          const b = shapes[j].body;
+          if (a === b || !sameAssembly(a, b) || !collision(shapes[i].geometry, shapes[j].geometry)) continue;
+          for (const [x, y] of [[a, b], [b, a]]) {
+            if (!this.ignoredPairs.has(x)) this.ignoredPairs.set(x, new Set());
+            this.ignoredPairs.get(x).add(y);
+          }
+        }
+      }
+    }
+
     gatherContacts() {
       const exclusions = new Map();
       for (const joint of this.constraints) {
@@ -169,6 +192,7 @@
           if (second.geometry.minX >= first.geometry.maxX) break;
           const b = second.fixture.body;
           if (a === b || (!a.invMass && !b.invMass) || exclusions.get(a)?.has(b) || exclusions.get(b)?.has(a)) continue;
+          if (this.ignoredPairs?.get(a)?.has(b)) continue;
           const geometry = collision(first.geometry, second.geometry);
           if (geometry) contacts.push(new Contact(first.fixture, second.fixture, geometry));
         }

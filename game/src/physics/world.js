@@ -205,6 +205,25 @@
       for (const body of bodies.values()) body.setAwake(true);
     }
 
+    // Groups the bodies joined to each other (terrain links excluded) and lets the solver drop contacts between
+    // members of one structure that already overlap at the start, so a built truss does not tear itself apart.
+    function ignoreOverlapsWithinAssemblies() {
+      if (typeof world.ignoreStartingOverlaps !== 'function') return;
+      const parent = new Map();
+      const find = body => {
+        while (parent.get(body) && parent.get(body) !== body) body = parent.get(body);
+        return body;
+      };
+      for (const body of bodies.values()) parent.set(body, body);
+      for (const { data } of joints.values()) {
+        if (data.a === 'ground' || data.b === 'ground') continue;
+        const a = bodies.get(data.a);
+        const b = bodies.get(data.b);
+        if (a && b) parent.set(find(a), find(b));
+      }
+      world.ignoreStartingOverlaps((a, b) => find(a) === find(b));
+    }
+
     for (const part of [...(mission.props ?? []), ...(design.parts ?? [])]) addPart(part);
     for (const joint of mission.propJoints ?? []) addJoint(joint, true);
     for (const joint of design.joints ?? []) {
@@ -212,6 +231,7 @@
         original.a === joint.a && original.b === joint.b && original.strength === joint.strength);
       addJoint(joint, supplied);
     }
+    ignoreOverlapsWithinAssemblies();
     world.on('post-solve', readImpact);
     return { world, bodies, joints, broken, drive, step, setGravity, addPart, removePart, addJoint,
       removeJoint, startDrag, moveDrag, endDrag, isSpent: id => spentImpulsePacks.has(id) };
