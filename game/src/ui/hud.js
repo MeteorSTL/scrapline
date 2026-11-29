@@ -138,7 +138,14 @@
       for (const [index, goal] of mission.goals.entries()) {
         const row = element('div', '', 'goal-line');
         const step = progress?.[index];
-        const status = step?.complete ? '✓' : step?.hold > 0 ? step.hold.toFixed(1) + ' s' : step?.required > 1 ? step.current + '/' + step.required : '';
+        let status = '';
+        if (step?.complete) status = '✓';
+        else if (step?.kind === 'deliver') {
+          const inZone = step.inZone ?? 0;
+          if (inZone >= step.required) status = S.holdTimeLeft(step) + ' s left';
+          else if (step.required > 1) status = inZone + '/' + step.required;
+        } else if (step?.hold > 0) status = step.hold.toFixed(1) + ' s';
+        else if (step?.required > 1) status = step.current + '/' + step.required;
         row.append(element('span', goal.label), element('span', status, 'goal-value'));
         goals.append(row);
       }

@@ -291,5 +291,50 @@
     }
   }
 
-  Object.assign(S, { screenPoint, drawFallbackBackdrop, drawTerrain, drawBuildGrid, drawZone });
+  function drawDeliveryCountdown(ctx, zone, progress, frame, project) {
+    const { view, controls, mode } = frame;
+    const a = project(zone.x, zone.y + zone.h);
+    const b = project(zone.x + zone.w, zone.y);
+    if (a.x >= view.width || b.x <= 0 || a.y >= view.height || b.y <= 0) return;
+
+    const allInside = progress.inZone >= progress.required;
+    const settled = progress.current >= progress.required;
+    const held = [
+      controls?.AD < 0 ? 'A' : controls?.AD > 0 ? 'D' : '',
+      controls?.WS < 0 ? 'S' : controls?.WS > 0 ? 'W' : '',
+      controls?.QE < 0 ? 'Q' : controls?.QE > 0 ? 'E' : '',
+    ].filter(Boolean);
+    const title = !allInside ? `${progress.inZone} / ${progress.required} CARGO IN BAY`
+      : mode === 'paused' ? 'PAUSED'
+        : held.length ? `RELEASE ${held.join(' / ')}`
+          : settled ? 'CARGO STEADY' : 'LET CARGO SETTLE';
+    const detail = allInside ? `HOLD STILL  ·  ${S.holdTimeLeft(progress)} s` : 'BRING IN REMAINING CARGO';
+    const accent = allInside && settled ? '#a7edcd' : '#ffcf80';
+    const width = Math.min(186, view.width - 16);
+    const height = 46;
+    const x = Math.max(8, Math.min((a.x + b.x - width) / 2, view.width - width - 8));
+    const y = Math.max(8, a.y - height - 24);
+
+    ctx.save();
+    ctx.fillStyle = '#172022f5';
+    ctx.fillRect(x, y, width, height);
+    ctx.fillStyle = accent;
+    ctx.fillRect(x, y, 2, height);
+    ctx.textBaseline = 'alphabetic';
+    ctx.textAlign = 'left';
+    ctx.font = 'bold 12px ui-monospace, Consolas, monospace';
+    ctx.fillText(title, x + 9, y + 16, width - 17);
+    ctx.fillStyle = '#f0ebd9';
+    ctx.font = '11px ui-monospace, Consolas, monospace';
+    ctx.fillText(detail, x + 9, y + 32, width - 17);
+    ctx.fillStyle = '#43524d';
+    ctx.fillRect(x + 9, y + 39, width - 18, 3);
+    if (progress.hold > 0) {
+      ctx.fillStyle = accent;
+      ctx.fillRect(x + 9, y + 39, (width - 18) * progress.hold / progress.holdSec, 3);
+    }
+    ctx.restore();
+  }
+
+  Object.assign(S, { screenPoint, drawFallbackBackdrop, drawTerrain, drawBuildGrid, drawZone, drawDeliveryCountdown });
 })();

@@ -410,6 +410,12 @@
       }
       effects.draw(ctx, project, view);
       if (view.width >= 330 && view.height >= 120) drawSpan(ctx, view);
+      for (const [index, goal] of goals.entries()) {
+        const progress = frame.goalProgress?.[index];
+        if (goal.kind === 'deliver' && progress?.inZone > 0 && !progress.complete) {
+          S.drawDeliveryCountdown(ctx, goal.zone, progress, frame, project);
+        }
+      }
     }
 
     return { draw, destroy: effects.destroy };

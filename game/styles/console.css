@@ -95,14 +95,15 @@ button[aria-pressed="true"] { color: var(--amber); border-color: #a98048; backgr
 }
 .stress-key strong { grid-column: 1 / -1; color: var(--amber); letter-spacing: .13em; }
 .stress-key i { height: 5px; align-self: center; background: linear-gradient(90deg, #3fd0b4, #f2c14e, #f08a3c, #e5483b); }
+.stage-message-stack { position: absolute; bottom: 8px; inset-inline: 13px; display: grid; gap: 8px; pointer-events: none; }
 .notice {
-  position: absolute; left: 50%; bottom: 67px; transform: translateX(-50%); text-align: center;
+  justify-self: center; text-align: center;
   padding: 7px 11px; border: 1px solid var(--amber); border-radius: 3px;
   background: #181f20f5; font-size: 13px; width: max-content; max-width: 70%; pointer-events: none;
 }
 .stage-caption {
-  position: absolute; bottom: 8px; left: 13px; right: 13px; display: flex; align-items: flex-end; justify-content: space-between;
-  gap: 7px; pointer-events: none; font: 11px var(--mono); letter-spacing: .015em;
+  display: flex; align-items: flex-end; justify-content: space-between;
+  gap: 7px; font: 11px var(--mono); letter-spacing: .015em;
 }
 #tool-guide, #fit { background: #172022e8; border: 1px solid #57655d; border-radius: 2px; padding: 5px 8px; min-height: auto; }
 #fit { pointer-events: auto; white-space: nowrap; }
@@ -226,7 +227,8 @@ dialog::backdrop { background: #11171988; }
   .run-controls button, .run-controls select { min-height: 32px; }
   .tool-bay { padding-inline: 5px; }
   .tool { min-height: 34px; }
-  .stage-caption { font-size: 9px; left: 5px; right: 5px; }
+  .stage-message-stack { inset-inline: 5px; }
+  .stage-caption { font-size: 9px; }
   .dispatch-content { padding: 15px; }
   .dispatch-layout { gap: 8px; }
   .brand-mark.large { width: 44px; height: 44px; }

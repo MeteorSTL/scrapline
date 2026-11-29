@@ -17,6 +17,10 @@
     return { kind: goal.kind, label, current: 0, required, hold: 0, holdSec: goal.holdSec || 0, complete: false };
   }
 
+  function holdTimeLeft(progress) {
+    return Math.max(0, Math.ceil((progress.holdSec - progress.hold - epsilon) * 10) / 10).toFixed(1);
+  }
+
   function createJudge(mission, design) {
     const goals = mission.goals || [];
     const trackedParts = [...(mission.props || []), ...(mission.starter?.parts || [])];
@@ -43,7 +47,7 @@
       return (trackedByTag.get(tag) || []).map(id => physics.bodies.get(id)).filter(Boolean);
     }
 
-    function readGoal(goal, physics) {
+    function readGoal(goal, physics, progress) {
       const bodies = taggedBodies(physics, goal.tag);
       if (goal.kind === 'demolish') {
         return bodies.filter(body => body.getPosition().y <= goal.belowY).length;
@@ -52,10 +56,10 @@
         const load = taggedBodies(physics, goal.cargoTag);
         if (!load.length || !load.every(body => contains(goal.zone, body.getPosition()))) return 0;
       }
-      return bodies.filter(body => {
-        if (!contains(goal.zone, body.getPosition())) return false;
-        return goal.kind === 'cross' || speed(body) <= (goal.maxSpeed ?? 0.9);
-      }).length;
+      const inside = bodies.filter(body => contains(goal.zone, body.getPosition()));
+      if (goal.kind === 'deliver') progress.inZone = inside.length;
+      if (goal.kind === 'cross') return inside.length;
+      return inside.filter(body => speed(body) <= (goal.maxSpeed ?? 0.9)).length;
     }
 
     function lossReason(physics) {
@@ -102,7 +106,7 @@
 
       for (const [index, goal] of goals.entries()) {
         const item = progress[index];
-        item.current = readGoal(goal, physics);
+        item.current = readGoal(goal, physics, item);
         const qualified = item.current >= item.required;
         item.hold = qualified ? Math.min(item.holdSec, item.hold + dt) : 0;
         item.complete = qualified && item.hold + epsilon >= item.holdSec;
@@ -117,5 +121,5 @@
     return { update, progress, get elapsed() { return elapsed; }, get result() { return result; } };
   }
 
-  S.createJudge = createJudge;
+  Object.assign(S, { createJudge, holdTimeLeft });
 }());

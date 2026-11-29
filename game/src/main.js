@@ -212,7 +212,7 @@
       ghost: building || livePlacement() ? editor.ghost : null, jointDraft: building ? editor.jointDraft : null,
       selectedJoint: building ? editor.selectedJoint : null, tool: editor.tool,
       stress, time, mode: game.mode, controls, grid: prefs.grid, showMass: building && stress,
-      poses: game.interpolate(alpha),
+      poses: game.interpolate(alpha), goalProgress: game.judge?.result ? null : game.judge?.progress,
     });
     const powered = game.physics && ([...game.physics.drive.values()].some(Boolean) ||
       [...game.physics.joints.values()].some(entry => ['motor', 'piston'].includes(entry.data.type) &&
