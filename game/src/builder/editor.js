@@ -95,6 +95,29 @@
       };
     }
 
+    // A wheel turns on exactly one axle, against the frame it is mounted on. Motors and hinges between two wheels
+    // or a second axle to another part fight each other in the solver, so they are refused; a motor laid over an
+    // existing hinge on the same wheel and frame powers that axle (the two pins share one point, so they agree).
+    function axleRule(type, a, b) {
+      if (type !== 'motor' && type !== 'hinge') return {};
+      const all = parts();
+      const first = all.find(item => item.id === a);
+      const second = all.find(item => item.id === b);
+      if (first?.type === 'wheel' && second?.type === 'wheel') {
+        return { refuse: 'Motors and hinges turn a wheel against its frame. Pick the wheel, then the beam or plate it mounts on.' };
+      }
+      const wheel = first?.type === 'wheel' ? first : second?.type === 'wheel' ? second : null;
+      if (!wheel) return {};
+      const frame = wheel === first ? b : a;
+      const axles = [...design.joints, ...getMission().propJoints]
+        .filter(joint => (joint.type === 'motor' || joint.type === 'hinge') && (joint.a === wheel.id || joint.b === wheel.id));
+      const other = axles.find(joint => (joint.a === wheel.id ? joint.b : joint.a) !== frame);
+      if (other) return { refuse: 'This wheel already turns on an axle to another part. Mount the motor on that same frame, or remove the old axle first.' };
+      const same = axles.find(joint => (joint.a === wheel.id ? joint.b : joint.a) === frame);
+      if (same && same.type === 'hinge' && type === 'motor') return { poweringHinge: true };
+      return {};
+    }
+
     function addJoint(point, radius) {
       const part = partAt(point);
       if (!jointDraft) {
@@ -109,10 +132,12 @@
       if (b === 'ground' && !getMission().terrain.some(segment => terrainContains(segment, point))) {
         return tell('A ground anchor must touch terrain.');
       }
-      if ([...design.joints, ...getMission().propJoints].some(joint => sameConnection(joint, a, b, point))) {
+      const type = tool.type;
+      const axle = axleRule(type, a, b);
+      if (axle.refuse) return tell(axle.refuse);
+      if (!axle.poweringHinge && [...design.joints, ...getMission().propJoints].some(joint => sameConnection(joint, a, b, point))) {
         return tell('A joint already connects these parts or terrain anchors.');
       }
-      const type = tool.type;
       const first = parts().find(item => item.id === a);
       const wheel = ['motor', 'hinge'].includes(type) && (first.type === 'wheel' ? first : part?.type === 'wheel' ? part : null);
       const end = wheel || (part ? G.anchorPoint(part, point, radius * 2) : point);

@@ -320,27 +320,33 @@
 
   function drawCloudBands(ctx, width, height, theme, timeSec) {
     ctx.save();
-    const drift = timeSec * 5.0;
+    const drift = timeSec * 4.5;
     for (let i = 0; i < 6; i += 1) {
-      const span = width + 480;
+      const span = width + 520;
       const baseOffset = hash1D(i + 1, 7) * span;
-      const cx = ((baseOffset + drift * (0.4 + i * 0.12)) % span) - 240;
-      const cy = height * (0.09 + i * 0.068);
-      const bandW = 210 + hash1D(i + 3, 19) * 230;
-      const bandH = 12 + hash1D(i + 5, 29) * 14;
+      const cx = ((baseOffset + drift * (0.35 + i * 0.11)) % span) - 260;
+      const cy = height * (0.08 + i * 0.064);
+      const bandW = 220 + hash1D(i + 3, 19) * 240;
+      const bandH = 11 + hash1D(i + 5, 29) * 14;
 
-      const cloudGrad = ctx.createLinearGradient(cx - bandW, cy, cx + bandW, cy);
-      cloudGrad.addColorStop(0, 'rgba(255, 248, 232, 0)');
-      cloudGrad.addColorStop(0.28, theme.cloudColor);
-      cloudGrad.addColorStop(0.72, theme.cloudColor);
-      cloudGrad.addColorStop(1, 'rgba(255, 248, 232, 0)');
-      ctx.fillStyle = cloudGrad;
+      // Soft two-pass vertical feathering removes hard elliptical edges
+      for (const pass of [0, 1]) {
+        const wMul = pass === 0 ? 1.24 : 0.88;
+        const hMul = pass === 0 ? 1.45 : 0.82;
+        const cloudGrad = ctx.createLinearGradient(cx - bandW * wMul, cy, cx + bandW * wMul, cy);
+        cloudGrad.addColorStop(0, 'rgba(255, 248, 232, 0)');
+        cloudGrad.addColorStop(0.3, theme.cloudColor);
+        cloudGrad.addColorStop(0.7, theme.cloudColor);
+        cloudGrad.addColorStop(1, 'rgba(255, 248, 232, 0)');
+        ctx.globalAlpha = pass === 0 ? 0.42 : 0.65;
+        ctx.fillStyle = cloudGrad;
 
-      ctx.beginPath();
-      ctx.ellipse(cx, cy, bandW, bandH, 0, 0, Math.PI * 2);
-      ctx.ellipse(cx + bandW * 0.34, cy + 3, bandW * 0.56, bandH * 0.72, 0, 0, Math.PI * 2);
-      ctx.ellipse(cx - bandW * 0.32, cy + 2, bandW * 0.48, bandH * 0.65, 0, 0, Math.PI * 2);
-      ctx.fill();
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, bandW * wMul, bandH * hMul, 0, 0, Math.PI * 2);
+        ctx.ellipse(cx + bandW * 0.32, cy + 2, bandW * 0.54 * wMul, bandH * 0.72 * hMul, 0, 0, Math.PI * 2);
+        ctx.ellipse(cx - bandW * 0.30, cy + 2, bandW * 0.46 * wMul, bandH * 0.66 * hMul, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
     ctx.restore();
   }
@@ -817,6 +823,495 @@
     ctx.fillRect(0, 0, width, height);
   }
 
+  /* ------------------------------------------------------------------------
+     Hero Background Landmarks (one iconic low-saturation vista per theme)
+     ------------------------------------------------------------------------ */
+
+  function drawTrussBar(ctx, x0, y0, x1, y1, depth, bays) {
+    const dx = x1 - x0;
+    const dy = y1 - y0;
+    const len = Math.hypot(dx, dy) || 1;
+    const nx = (-dy / len) * depth;
+    const ny = (dx / len) * depth;
+
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.lineTo(x1, y1);
+    ctx.moveTo(x0 + nx, y0 + ny);
+    ctx.lineTo(x1 + nx, y1 + ny);
+    for (let i = 0; i <= bays; i += 1) {
+      const f = i / bays;
+      const px = x0 + dx * f;
+      const py = y0 + dy * f;
+      ctx.moveTo(px, py);
+      ctx.lineTo(px + nx, py + ny);
+      if (i < bays) {
+        const nf = (i + 1) / bays;
+        const qx = x0 + dx * nf;
+        const qy = y0 + dy * nf;
+        ctx.moveTo(px, py);
+        ctx.lineTo(qx + nx, qy + ny);
+      }
+    }
+    ctx.stroke();
+  }
+
+  function drawProvingGroundHeroLandmark(ctx, width, height, baseY, camX, zoom, theme, timeSec) {
+    const s = clamp(Math.min(width / 1280, height / 720), 0.7, 1.35);
+    const shift = clamp(-camX * zoom * 0.055, -width * 0.16, width * 0.16);
+    const cx = width * 0.54 + shift;
+    const towerH = 225 * s;
+    const span = 270 * s;
+
+    ctx.save();
+    ctx.fillStyle = theme.structureMid;
+    ctx.strokeStyle = theme.structureMid;
+
+    // Monumental twin-leg proving-ground gantry crane with X-bracing
+    const leftX = cx - span * 0.5;
+    const rightX = cx + span * 0.5;
+    const topY = baseY - towerH;
+
+    // Tapered truss legs
+    for (const side of [-1, 1]) {
+      const lx = side < 0 ? leftX : rightX;
+      ctx.lineWidth = 4.2 * s;
+      ctx.beginPath();
+      ctx.moveTo(lx - 20 * s, baseY + 45 * s);
+      ctx.lineTo(lx - 8 * s, topY);
+      ctx.moveTo(lx + 20 * s, baseY + 45 * s);
+      ctx.lineTo(lx + 8 * s, topY);
+      ctx.stroke();
+
+      ctx.lineWidth = 2.1 * s;
+      ctx.beginPath();
+      for (let tier = 0; tier < 6; tier += 1) {
+        const f0 = tier / 6;
+        const f1 = (tier + 1) / 6;
+        const y0 = baseY + 25 * s - (towerH + 25 * s) * f0;
+        const y1 = baseY + 25 * s - (towerH + 25 * s) * f1;
+        const w0 = (19 - f0 * 11) * s;
+        const w1 = (19 - f1 * 11) * s;
+        ctx.moveTo(lx - w0, y0);
+        ctx.lineTo(lx + w1, y1);
+        ctx.moveTo(lx + w0, y0);
+        ctx.lineTo(lx - w1, y1);
+        ctx.moveTo(lx - w1, y1);
+        ctx.lineTo(lx + w1, y1);
+      }
+      ctx.stroke();
+    }
+
+    // Heavy overhead box-truss bridge girder
+    ctx.lineWidth = 3.2 * s;
+    drawTrussBar(ctx, leftX - 42 * s, topY + 24 * s, rightX + 42 * s, topY + 24 * s, -26 * s, 11);
+    ctx.fillRect(leftX - 46 * s, topY - 4 * s, span + 92 * s, 7 * s);
+
+    // Trolley hoist carriage & distant suspended test cradle
+    const hoistX = cx + Math.sin(timeSec * 0.22) * 32 * s;
+    ctx.fillRect(hoistX - 18 * s, topY + 22 * s, 36 * s, 12 * s);
+    ctx.lineWidth = 1.6 * s;
+    ctx.beginPath();
+    ctx.moveTo(hoistX - 8 * s, topY + 34 * s);
+    ctx.lineTo(hoistX - 8 * s, topY + 96 * s);
+    ctx.moveTo(hoistX + 8 * s, topY + 34 * s);
+    ctx.lineTo(hoistX + 8 * s, topY + 96 * s);
+    ctx.stroke();
+    ctx.fillRect(hoistX - 24 * s, topY + 96 * s, 48 * s, 14 * s);
+
+    // Adjacent telemetry control tower + tilted radar dish on right
+    const rx = rightX + 108 * s;
+    ctx.fillStyle = theme.structureFar;
+    ctx.strokeStyle = theme.structureFar;
+    ctx.beginPath();
+    ctx.moveTo(rx - 26 * s, baseY + 45 * s);
+    ctx.lineTo(rx - 18 * s, baseY - 120 * s);
+    ctx.lineTo(rx + 18 * s, baseY - 120 * s);
+    ctx.lineTo(rx + 26 * s, baseY + 45 * s);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillRect(rx - 30 * s, baseY - 144 * s, 60 * s, 26 * s);
+    // Dish arc
+    ctx.lineWidth = 4 * s;
+    ctx.beginPath();
+    ctx.arc(rx + 4 * s, baseY - 170 * s, 24 * s, Math.PI * 0.15, Math.PI * 1.15);
+    ctx.stroke();
+    ctx.lineWidth = 2 * s;
+    ctx.beginPath();
+    ctx.moveTo(rx - 4 * s, baseY - 144 * s);
+    ctx.lineTo(rx + 4 * s, baseY - 170 * s);
+    ctx.lineTo(rx - 14 * s, baseY - 186 * s);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawDesertHeroLandmark(ctx, width, height, baseY, camX, zoom, theme, timeSec) {
+    const s = clamp(Math.min(width / 1280, height / 720), 0.7, 1.35);
+    const shift = clamp(-camX * zoom * 0.055, -width * 0.16, width * 0.16);
+    const cx = width * 0.46 + shift;
+
+    ctx.save();
+    ctx.fillStyle = theme.structureMid;
+    ctx.strokeStyle = theme.structureMid;
+
+    // Colossal derelict bucket-wheel mining excavator resting on distant dune ridge
+    // Heavy crawler chassis & machinery house
+    ctx.fillRect(cx - 72 * s, baseY - 22 * s, 144 * s, 46 * s);
+    ctx.fillRect(cx - 48 * s, baseY - 62 * s, 94 * s, 42 * s);
+    ctx.fillRect(cx - 26 * s, baseY - 82 * s, 52 * s, 22 * s);
+
+    // Tall central A-frame mast
+    const mastTopX = cx - 4 * s;
+    const mastTopY = baseY - 215 * s;
+    ctx.lineWidth = 5 * s;
+    ctx.beginPath();
+    ctx.moveTo(cx - 38 * s, baseY - 60 * s);
+    ctx.lineTo(mastTopX, mastTopY);
+    ctx.lineTo(cx + 34 * s, baseY - 60 * s);
+    ctx.stroke();
+    ctx.lineWidth = 2.2 * s;
+    ctx.beginPath();
+    ctx.moveTo(cx - 26 * s, baseY - 110 * s);
+    ctx.lineTo(cx + 22 * s, baseY - 110 * s);
+    ctx.moveTo(cx - 16 * s, baseY - 155 * s);
+    ctx.lineTo(cx + 12 * s, baseY - 155 * s);
+    ctx.stroke();
+
+    // Long angled bucket-wheel truss boom reaching up-right
+    const wheelX = cx + 215 * s;
+    const wheelY = baseY - 134 * s;
+    ctx.lineWidth = 3 * s;
+    drawTrussBar(ctx, cx + 18 * s, baseY - 68 * s, wheelX, wheelY, -22 * s, 9);
+
+    // Counterweight truss boom reaching left
+    const cwX = cx - 168 * s;
+    const cwY = baseY - 112 * s;
+    drawTrussBar(ctx, cx - 22 * s, baseY - 68 * s, cwX, cwY, -18 * s, 6);
+    ctx.fillRect(cwX - 24 * s, cwY - 14 * s, 32 * s, 32 * s);
+
+    // Tension stay cables from A-frame peak to both booms
+    ctx.lineWidth = 2 * s;
+    ctx.beginPath();
+    ctx.moveTo(mastTopX, mastTopY);
+    ctx.lineTo(wheelX - 18 * s, wheelY - 18 * s);
+    ctx.moveTo(mastTopX, mastTopY + 12 * s);
+    ctx.lineTo(cx + 118 * s, baseY - 114 * s);
+    ctx.moveTo(mastTopX, mastTopY);
+    ctx.lineTo(cwX + 8 * s, cwY - 16 * s);
+    ctx.stroke();
+
+    // Giant spoke-and-bucket excavator wheel (imperceptibly creaking in wind)
+    const wheelR = 48 * s;
+    const slowAngle = Math.sin(timeSec * 0.25) * 0.04;
+    ctx.save();
+    ctx.translate(wheelX, wheelY);
+    ctx.rotate(slowAngle);
+    ctx.lineWidth = 5 * s;
+    ctx.beginPath();
+    ctx.arc(0, 0, wheelR, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.lineWidth = 2.6 * s;
+    ctx.beginPath();
+    ctx.arc(0, 0, wheelR * 0.68, 0, Math.PI * 2);
+    ctx.stroke();
+    for (let i = 0; i < 12; i += 1) {
+      const a = (i * Math.PI * 2) / 12;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(Math.cos(a) * wheelR, Math.sin(a) * wheelR);
+      ctx.stroke();
+      // Bucket tooth scoop around perimeter
+      ctx.save();
+      ctx.rotate(a);
+      ctx.fillRect(wheelR - 2 * s, -4.5 * s, 10 * s, 9 * s);
+      ctx.restore();
+    }
+    ctx.restore();
+    ctx.restore();
+  }
+
+  function drawCanyonHeroLandmark(ctx, width, height, baseY, camX, zoom, theme) {
+    const s = clamp(Math.min(width / 1280, height / 720), 0.7, 1.35);
+    const shift = clamp(-camX * zoom * 0.055, -width * 0.14, width * 0.14);
+    const cx = width * 0.52 + shift;
+    const deckY = baseY - 118 * s;
+    const halfSpan = 275 * s;
+    const leftTowerX = cx - halfSpan;
+    const rightTowerX = cx + halfSpan;
+    const towerTopY = deckY - 132 * s;
+
+    ctx.save();
+    ctx.fillStyle = theme.structureMid;
+    ctx.strokeStyle = theme.structureMid;
+
+    // Massive riveted canyon suspension & steel-arch bridge broken at mid-span
+    for (const tx of [leftTowerX, rightTowerX]) {
+      // Twin-pillar latticed steel bridge tower
+      ctx.fillRect(tx - 18 * s, towerTopY, 10 * s, baseY - towerTopY + 70 * s);
+      ctx.fillRect(tx + 8 * s, towerTopY, 10 * s, baseY - towerTopY + 70 * s);
+      ctx.fillRect(tx - 24 * s, towerTopY, 48 * s, 10 * s);
+      ctx.fillRect(tx - 20 * s, towerTopY + 46 * s, 40 * s, 8 * s);
+      ctx.fillRect(tx - 20 * s, deckY - 6 * s, 40 * s, 10 * s);
+
+      ctx.lineWidth = 2.2 * s;
+      ctx.beginPath();
+      for (let k = 0; k < 5; k += 1) {
+        const y0 = towerTopY + 12 * s + k * 40 * s;
+        const y1 = y0 + 40 * s;
+        ctx.moveTo(tx - 10 * s, y0);
+        ctx.lineTo(tx + 10 * s, y1);
+        ctx.moveTo(tx + 10 * s, y0);
+        ctx.lineTo(tx - 10 * s, y1);
+      }
+      ctx.stroke();
+    }
+
+    // Broken western truss deck + collapsed half-arch dipping into canyon mist
+    ctx.lineWidth = 2.8 * s;
+    drawTrussBar(ctx, leftTowerX - 110 * s, deckY, leftTowerX + 105 * s, deckY, 18 * s, 9);
+    // Snapped plunging left girder section
+    drawTrussBar(ctx, leftTowerX + 105 * s, deckY, cx - 54 * s, deckY + 64 * s, 16 * s, 5);
+
+    // Broken eastern truss deck cantilevered out over chasm
+    drawTrussBar(ctx, rightTowerX - 118 * s, deckY - 4 * s, rightTowerX + 110 * s, deckY, 18 * s, 9);
+    drawTrussBar(ctx, rightTowerX - 118 * s, deckY - 4 * s, cx + 68 * s, deckY + 34 * s, 15 * s, 4);
+
+    // Under-deck fractured steel arch ribs rising from canyon walls
+    ctx.lineWidth = 4.5 * s;
+    ctx.beginPath();
+    ctx.moveTo(leftTowerX, baseY + 25 * s);
+    ctx.quadraticCurveTo(leftTowerX + 70 * s, deckY + 10 * s, leftTowerX + 148 * s, deckY + 22 * s);
+    ctx.moveTo(rightTowerX, baseY + 25 * s);
+    ctx.quadraticCurveTo(rightTowerX - 72 * s, deckY + 8 * s, rightTowerX - 152 * s, deckY + 18 * s);
+    ctx.stroke();
+
+    // Sweeping back-stay and severed main suspension cables
+    ctx.lineWidth = 2.8 * s;
+    ctx.beginPath();
+    ctx.moveTo(leftTowerX - 160 * s, baseY + 30 * s);
+    ctx.quadraticCurveTo(leftTowerX - 70 * s, towerTopY + 82 * s, leftTowerX, towerTopY + 8 * s);
+    ctx.quadraticCurveTo(leftTowerX + 90 * s, deckY - 12 * s, cx - 72 * s, deckY + 76 * s);
+
+    ctx.moveTo(rightTowerX + 160 * s, baseY + 30 * s);
+    ctx.quadraticCurveTo(rightTowerX + 70 * s, towerTopY + 82 * s, rightTowerX, towerTopY + 8 * s);
+    ctx.quadraticCurveTo(rightTowerX - 88 * s, deckY - 18 * s, cx + 56 * s, deckY + 58 * s);
+    ctx.stroke();
+
+    // Hanging snapped vertical suspender cables
+    ctx.lineWidth = 1.4 * s;
+    ctx.beginPath();
+    for (let i = 1; i <= 4; i += 1) {
+      const lx = leftTowerX + i * 38 * s;
+      ctx.moveTo(lx, towerTopY + 24 * s + i * 16 * s);
+      ctx.lineTo(lx, deckY + (i === 4 ? 44 : 2) * s);
+      const rx = rightTowerX - i * 38 * s;
+      ctx.moveTo(rx, towerTopY + 24 * s + i * 16 * s);
+      ctx.lineTo(rx, deckY + (i === 4 ? 28 : 0) * s);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawIndustrialHeroLandmark(ctx, width, height, baseY, camX, zoom, theme, timeSec) {
+    const s = clamp(Math.min(width / 1280, height / 720), 0.7, 1.35);
+    const shift = clamp(-camX * zoom * 0.055, -width * 0.16, width * 0.16);
+    const cx = width * 0.56 + shift;
+
+    ctx.save();
+    ctx.fillStyle = theme.structureMid;
+    ctx.strokeStyle = theme.structureMid;
+
+    // Pair of towering hyperbolic cooling towers (right tower with jagged ruined rim)
+    const drawCoolingTower = (tx, towerW, towerH, broken) => {
+      const topY = baseY - towerH;
+      ctx.beginPath();
+      ctx.moveTo(tx - towerW * 0.62, baseY + 48 * s);
+      ctx.quadraticCurveTo(tx - towerW * 0.34, topY + towerH * 0.52, tx - towerW * 0.42, topY);
+      if (broken) {
+        ctx.lineTo(tx - towerW * 0.08, topY);
+        ctx.lineTo(tx + towerW * 0.05, topY + 24 * s);
+        ctx.lineTo(tx + towerW * 0.24, topY + 14 * s);
+        ctx.lineTo(tx + towerW * 0.40, topY + 32 * s);
+      } else {
+        ctx.lineTo(tx + towerW * 0.42, topY);
+      }
+      ctx.quadraticCurveTo(tx + towerW * 0.34, topY + towerH * 0.52, tx + towerW * 0.62, baseY + 48 * s);
+      ctx.closePath();
+      ctx.fill();
+    };
+
+    drawCoolingTower(cx - 118 * s, 136 * s, 212 * s, false);
+    ctx.fillStyle = theme.structureFar;
+    drawCoolingTower(cx + 8 * s, 122 * s, 188 * s, true);
+
+    // Gentle rising vapor plume drifting from intact cooling tower
+    ctx.save();
+    ctx.fillStyle = theme.cloudColor;
+    for (let p = 0; p < 4; p += 1) {
+      const phase = ((timeSec * 0.12 + p * 0.25) % 1);
+      const px = cx - 118 * s + phase * 95 * s + Math.sin(phase * 4.5) * 10 * s;
+      const py = baseY - 220 * s - phase * 76 * s;
+      const pr = (26 + phase * 36) * s;
+      ctx.globalAlpha = (1 - phase) * 0.55;
+      ctx.beginPath();
+      ctx.arc(px, py, pr, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // Heavy industrial pipe bridge + boiler house silhouette
+    ctx.fillStyle = theme.structureMid;
+    ctx.fillRect(cx + 76 * s, baseY - 82 * s, 134 * s, 122 * s);
+    ctx.fillRect(cx - 60 * s, baseY - 56 * s, 146 * s, 14 * s);
+
+    // Trio of tall furnace smokestacks with maintenance rings & guy wires
+    const stacks = [
+      { x: cx + 108 * s, w: 16 * s, h: 248 * s },
+      { x: cx + 150 * s, w: 14 * s, h: 218 * s },
+      { x: cx + 190 * s, w: 13 * s, h: 192 * s },
+    ];
+    for (let idx = 0; idx < stacks.length; idx += 1) {
+      const st = stacks[idx];
+      const topY = baseY - st.h;
+      ctx.beginPath();
+      ctx.moveTo(st.x - st.w * 0.72, baseY + 42 * s);
+      ctx.lineTo(st.x - st.w * 0.45, topY);
+      ctx.lineTo(st.x + st.w * 0.45, topY);
+      ctx.lineTo(st.x + st.w * 0.72, baseY + 42 * s);
+      ctx.closePath();
+      ctx.fill();
+      // Catwalk collar bands
+      ctx.fillRect(st.x - st.w * 0.9, topY + 26 * s, st.w * 1.8, 4 * s);
+      ctx.fillRect(st.x - st.w * 0.9, topY + 72 * s, st.w * 1.8, 3.5 * s);
+
+      // Slow red aviation obstruction beacon on tallest stack
+      if (idx === 0) {
+        const blink = Math.sin(timeSec * 2.4) > 0.2 ? 0.85 : 0.2;
+        ctx.save();
+        ctx.fillStyle = theme.accentLight;
+        ctx.globalAlpha = blink;
+        ctx.beginPath();
+        ctx.arc(st.x, topY - 4 * s, 3.6 * s, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawRuinsHeroLandmark(ctx, width, height, baseY, camX, zoom, theme) {
+    const s = clamp(Math.min(width / 1280, height / 720), 0.7, 1.35);
+    const shift = clamp(-camX * zoom * 0.055, -width * 0.16, width * 0.16);
+    const cx = width * 0.55 + shift;
+
+    ctx.save();
+    ctx.fillStyle = theme.structureMid;
+    ctx.strokeStyle = theme.structureMid;
+
+    // Massive half-collapsed skyscraper shell: upright lower core + sheared leaning upper half
+    const towerW = 104 * s;
+    const lowerH = 148 * s;
+    const baseBottom = baseY + 48 * s;
+
+    // Upright jagged lower half
+    ctx.beginPath();
+    ctx.moveTo(cx - towerW * 0.5, baseBottom);
+    ctx.lineTo(cx - towerW * 0.5, baseY - lowerH - 18 * s);
+    ctx.lineTo(cx - towerW * 0.14, baseY - lowerH + 14 * s);
+    ctx.lineTo(cx + towerW * 0.18, baseY - lowerH - 6 * s);
+    ctx.lineTo(cx + towerW * 0.5, baseY - lowerH + 22 * s);
+    ctx.lineTo(cx + towerW * 0.5, baseBottom);
+    ctx.closePath();
+    ctx.fill();
+
+    // Sky-lit hollow window grid punched visually using atmospheric sky tone
+    ctx.fillStyle = theme.skyHorizon;
+    ctx.globalAlpha = 0.55;
+    for (let row = 0; row < 4; row += 1) {
+      for (let col = 0; col < 4; col += 1) {
+        const wx = cx - towerW * 0.39 + col * 21 * s;
+        const wy = baseY - lowerH + 28 * s + row * 24 * s;
+        if (hash1D(row * 7 + col, 13) > 0.18) {
+          ctx.fillRect(wx, wy, 12 * s, 14 * s);
+        }
+      }
+    }
+    ctx.globalAlpha = 1;
+
+    // Sheared upper tower section leaning dramatically into an adjacent skeletal block
+    ctx.save();
+    ctx.translate(cx + 12 * s, baseY - lowerH + 4 * s);
+    ctx.rotate(0.27);
+    ctx.fillStyle = theme.structureMid;
+    ctx.fillRect(-44 * s, -124 * s, 88 * s, 128 * s);
+    // Hollow upper window bays
+    ctx.fillStyle = theme.skyHorizon;
+    ctx.globalAlpha = 0.58;
+    for (let row = 0; row < 4; row += 1) {
+      for (let col = 0; col < 3; col += 1) {
+        ctx.fillRect(-32 * s + col * 24 * s, -108 * s + row * 24 * s, 14 * s, 14 * s);
+      }
+    }
+    ctx.globalAlpha = 1;
+    // Protruding bent roof girders & collapsed radio spire
+    ctx.strokeStyle = theme.structureMid;
+    ctx.lineWidth = 2.6 * s;
+    ctx.beginPath();
+    ctx.moveTo(-34 * s, -124 * s);
+    ctx.lineTo(-42 * s, -152 * s);
+    ctx.moveTo(-8 * s, -124 * s);
+    ctx.lineTo(-4 * s, -172 * s);
+    ctx.moveTo(22 * s, -124 * s);
+    ctx.lineTo(30 * s, -148 * s);
+    ctx.stroke();
+    ctx.restore();
+
+    // Adjacent hollow concrete frame catching the leaning tower
+    const adjX = cx + 116 * s;
+    ctx.fillStyle = theme.structureFar;
+    ctx.strokeStyle = theme.structureFar;
+    ctx.lineWidth = 4 * s;
+    ctx.strokeRect(adjX - 38 * s, baseY - 178 * s, 76 * s, 210 * s);
+    ctx.lineWidth = 2.2 * s;
+    for (let floor = 1; floor <= 5; floor += 1) {
+      const fy = baseY - 178 * s + floor * 32 * s;
+      ctx.beginPath();
+      ctx.moveTo(adjX - 38 * s, fy);
+      ctx.lineTo(adjX + 38 * s, fy);
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.moveTo(adjX, baseY - 178 * s);
+    ctx.lineTo(adjX, baseY + 32 * s);
+    ctx.stroke();
+
+    // Collapsed elevated highway ramp stub on the left
+    ctx.fillStyle = theme.structureFar;
+    for (let p = 0; p < 3; p += 1) {
+      ctx.fillRect(cx - 210 * s + p * 54 * s, baseY - 64 * s, 14 * s, 108 * s);
+    }
+    ctx.save();
+    ctx.translate(cx - 156 * s, baseY - 66 * s);
+    ctx.rotate(-0.06);
+    ctx.fillRect(-72 * s, -8 * s, 146 * s, 14 * s);
+    ctx.restore();
+    ctx.restore();
+  }
+
+  function drawHeroLandmark(ctx, width, height, baseY, camX, zoom, theme, timeSec) {
+    if (theme.id === 'proving_ground') {
+      drawProvingGroundHeroLandmark(ctx, width, height, baseY, camX, zoom, theme, timeSec);
+    } else if (theme.id === 'desert') {
+      drawDesertHeroLandmark(ctx, width, height, baseY, camX, zoom, theme, timeSec);
+    } else if (theme.id === 'canyon') {
+      drawCanyonHeroLandmark(ctx, width, height, baseY, camX, zoom, theme);
+    } else if (theme.id === 'industrial') {
+      drawIndustrialHeroLandmark(ctx, width, height, baseY, camX, zoom, theme, timeSec);
+    } else {
+      drawRuinsHeroLandmark(ctx, width, height, baseY, camX, zoom, theme);
+    }
+  }
+
   function drawBackdrop(ctx, view, themeId, timeSec = 0) {
     if (!ctx) return;
     const { width, height, camX, camY, zoom } = normalizeView(ctx, view);
@@ -839,6 +1334,7 @@
       ctx, width, height, horizonBase - 8, camX, zoom, 0.055, height * 0.19, farMode, 1.7, theme.farRidge,
     );
 
+    // Repeating distant industrial/wasteland accents
     const landmarkScrollX = camX * zoom * 0.105;
     const landmarkHorizonY = horizonBase + 6;
     if (theme.id === 'proving_ground') {
@@ -853,9 +1349,12 @@
       drawRuinsLandmarks(ctx, width, landmarkHorizonY, landmarkScrollX, theme);
     }
 
+    // One monumental theme-defining low-saturation hero landmark framed above the horizon
+    drawHeroLandmark(ctx, width, height, horizonBase + 22, camX, zoom, theme, t);
+
     const midMode = theme.id === 'desert' ? 'dunes' : theme.id === 'canyon' ? 'mesas' : 'hills';
     drawParallaxRidge(
-      ctx, width, height, horizonBase + 46, camX, zoom, 0.155, height * 0.13, midMode, 5.3, theme.midRidge,
+      ctx, width, height, horizonBase + 54, camX, zoom, 0.155, height * 0.11, midMode, 5.3, theme.midRidge,
     );
 
     drawAtmosphericHaze(ctx, width, height, horizonBase + 10, theme);
