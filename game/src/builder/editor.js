@@ -202,6 +202,19 @@
       return {};
     }
 
+    function groundPick(point, mission) {
+      const zone = mission.buildZone;
+      // A shallow click into the floor can pick the surface at the lower edge of the yard.
+      const floor = { x: point.x, y: zone.y };
+      if (point.y < zone.y && zone.y - point.y <= .25 &&
+        distance(floor, G.nearestTerrainPoint(floor, mission.terrain)) <= .02) point = floor;
+      if (!G.inside(point, zone)) return { issue: 'Place the ground anchor inside the marked work area.' };
+      if (distance(point, G.nearestTerrainPoint(point, mission.terrain)) > .15 + 1e-7) {
+        return { issue: 'A ground anchor must touch terrain.' };
+      }
+      return { anchor: point };
+    }
+
     function addJoint(point, radius, free) {
       const { part, anchor, endpoint } = jointPick(point, radius, free);
       if (!jointDraft) {
@@ -216,16 +229,9 @@
       if (a === b) return tell('Choose a different part or click the terrain.');
       const mission = getMission();
       if (b === 'ground') {
-        point = anchor;
-        const zone = mission.buildZone;
-        // A shallow click into the floor can pick the surface at the lower edge of the yard.
-        const floor = { x: point.x, y: zone.y };
-        if (point.y < zone.y && zone.y - point.y <= .25 &&
-          distance(floor, G.nearestTerrainPoint(floor, mission.terrain)) <= .02) {
-          point = floor;
-        }
-        if (!G.inside(point, zone)) return tell('Place the ground anchor inside the marked work area.');
-        if (distance(point, G.nearestTerrainPoint(point, mission.terrain)) > .15 + 1e-7) return tell('A ground anchor must touch terrain.');
+        const ground = groundPick(anchor, mission);
+        if (ground.issue) return tell(ground.issue);
+        point = ground.anchor;
       }
       const type = tool.type;
       const first = parts().find(item => item.id === a);
@@ -308,7 +314,10 @@
       if (tool.kind === 'joint') {
         const pick = jointPick(point, radius, free);
         hover = { point: pick.anchor, partId: pick.part?.id };
-        if (pick.endpoint) snapTargets = [pick.endpoint];
+        if (!pick.part && jointDraft) {
+          const ground = groundPick(pick.anchor, getMission());
+          if (ground.anchor) hover = { point: ground.anchor, ground: true };
+        } else if (pick.endpoint) snapTargets = [pick.endpoint];
       }
       if (tool.kind === 'part') previewPart(point, snap, free, obstacles);
       if (!drag) return;

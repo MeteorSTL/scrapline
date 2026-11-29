@@ -3,7 +3,7 @@
 
   const S = globalThis.SCRAPLINE = globalThis.SCRAPLINE || {};
   const TAU = Math.PI * 2;
-  const particleLimit = 340;
+  const particleLimit = 420;
   const pulseLimit = 22;
   const sparkColors = ['#fff3b3', '#ffd36a', '#ff9843'];
 
@@ -12,18 +12,19 @@
     const pulses = [];
     const reduced = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches || false;
     let shake = 0;
+    let blastShake = 0;
 
-    function eject(x, y, count, intensity, kind, fracture = false) {
+    function eject(x, y, count, intensity, kind, fracture = false, blast = false) {
       const amount = reduced ? Math.ceil(count / 4) : count;
       const excess = particles.length + amount - particleLimit;
       if (excess > 0) particles.splice(0, excess);
       for (let i = 0; i < amount; i++) {
         const heading = Math.random() * (kind === 'dust' ? Math.PI : TAU);
         const speed = (.3 + Math.random() * .7) * intensity;
-        const life = kind === 'dust' ? .45 + Math.random() * .55 : .24 + Math.random() * .56;
+        const life = kind === 'dust' ? .45 + Math.random() * .55 + (blast ? .55 : 0) : .24 + Math.random() * .56;
         particles.push({
-          kind, x, y, life, maxLife: life, fracture,
-          size: .8 + Math.random() * 1.7,
+          kind, x, y, life, maxLife: life, fracture, blast,
+          size: (.8 + Math.random() * 1.7) * (blast && kind === 'dust' ? 1.55 : 1),
           vx: Math.cos(heading) * speed, vy: Math.sin(heading) * speed,
           color: sparkColors[i % sparkColors.length],
           angle: heading, spin: (Math.random() - .5) * 17,
@@ -31,15 +32,16 @@
       }
     }
 
-    function pulse(x, y, life, radius, color, fracture = false) {
+    function pulse(x, y, life, radius, color, fracture = false, blast = false) {
       if (pulses.length === pulseLimit) pulses.shift();
-      pulses.push({ x, y, life, maxLife: life, radius, color, fracture });
+      pulses.push({ x, y, life, maxLife: life, radius, color, fracture, blast });
     }
 
     function reset() {
       particles.length = 0;
       pulses.length = 0;
       shake = 0;
+      blastShake = 0;
     }
 
     const handlers = {
@@ -61,10 +63,11 @@
         if (magnitude > .55) shake = Math.max(shake, magnitude * .28);
       },
       'charge:fired': ({ x, y, radius }) => {
-        eject(x, y, 24, 8, 'dust');
-        eject(x, y, 12, 9, 'spark');
-        pulse(x, y, .46, radius || 4, '#e8bd80');
-        shake = Math.max(shake, .48);
+        eject(x, y, 32, 5.4, 'dust', true, true);
+        eject(x, y, 28, 10, 'shard', true, true);
+        eject(x, y, 48, 15, 'spark', true, true);
+        pulse(x, y, .72, radius, '#fff0ad', false, true);
+        blastShake = 1;
       },
       'joint:created': ({ joint }) => {
         pulse(joint.ax, joint.ay, .26, .6, '#89e3c6');
@@ -78,6 +81,7 @@
 
     function update(dt) {
       shake = Math.max(0, shake - dt * 2.15);
+      blastShake = Math.max(0, blastShake - dt * 2.55);
       for (let i = particles.length - 1; i >= 0; i--) {
         const particle = particles[i];
         particle.life -= dt;
@@ -100,13 +104,13 @@
     function drawDust(ctx, particle, p, remaining, scale) {
       const radius = (2 + particle.size * (2 - remaining) * (particle.fracture ? 8 : 3)) * scale;
       ctx.globalAlpha = remaining * (particle.fracture ? .42 : .29);
-      ctx.fillStyle = particle.fracture ? '#57483d' : '#bfb099';
+      ctx.fillStyle = particle.blast ? '#3d302a' : particle.fracture ? '#57483d' : '#bfb099';
       ctx.beginPath();
       ctx.ellipse(p.x, p.y, radius, radius * .70, .15, 0, TAU);
       ctx.fill();
       if (!particle.fracture) return;
       ctx.globalAlpha *= .8;
-      ctx.fillStyle = '#e5b683';
+      ctx.fillStyle = particle.blast ? '#e9bd8b' : '#e5b683';
       ctx.beginPath();
       ctx.ellipse(p.x - radius * .19, p.y - radius * .20, radius * .78, radius * .53, -.12, 0, TAU);
       ctx.fill();
@@ -154,6 +158,10 @@
     function drawPulse(ctx, item, project, view) {
       const p = project(item.x, item.y);
       const remaining = item.life / item.maxLife;
+      if (item.blast) {
+        drawBlast(ctx, p, item.radius * view.zoom, remaining);
+        return;
+      }
       const radius = Math.max(1, view.zoom * item.radius * (1 - remaining * (item.fracture ? .61 : .88)));
       if (p.x < -radius || p.x > view.width + radius || p.y < -radius || p.y > view.height + radius) return;
       const flash = Math.max(0, 1 - (item.maxLife - item.life) / .18);
@@ -173,6 +181,33 @@
       ctx.strokeStyle = item.color;
       ctx.beginPath();
       ctx.arc(p.x, p.y, radius, 0, TAU);
+      ctx.stroke();
+    }
+
+    function drawBlast(ctx, p, reach, remaining) {
+      const age = 1 - remaining;
+      const radius = reach * (.14 + .86 * (1 - remaining * remaining));
+      const flash = Math.max(0, 1 - age / .38);
+      if (flash && !reduced) {
+        const spread = Math.max(14, reach * (.30 + .72 * age));
+        const gradient = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, spread);
+        gradient.addColorStop(0, '#ffffff');
+        gradient.addColorStop(.24, '#fffbc3');
+        gradient.addColorStop(.51, '#ffba42dc');
+        gradient.addColorStop(.76, '#ff812b58');
+        gradient.addColorStop(1, '#ff5b1700');
+        ctx.globalAlpha = flash;
+        ctx.fillStyle = gradient;
+        ctx.fillRect(p.x - spread, p.y - spread, spread * 2, spread * 2);
+      }
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, Math.max(1, radius), 0, TAU);
+      ctx.globalAlpha = remaining * (reduced ? .45 : .88);
+      ctx.strokeStyle = '#a84d22';
+      ctx.lineWidth = 6;
+      ctx.stroke();
+      ctx.strokeStyle = '#fff0ad';
+      ctx.lineWidth = 2.5;
       ctx.stroke();
     }
 
@@ -198,7 +233,7 @@
     }
 
     function offset(time) {
-      const strength = reduced ? 0 : 8 * shake * shake;
+      const strength = reduced ? 0 : Math.max(8 * shake * shake, 21 * blastShake * blastShake);
       return { x: Math.sin(time * 63) * strength, y: Math.cos(time * 77) * strength * .58 };
     }
 

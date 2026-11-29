@@ -6,14 +6,17 @@
   const camera = S.createCamera();
   const renderer = S.createRenderer(canvas);
   const audio = S.createAudio();
+  const music = S.createMusic?.();
   const levels = S.levels.filter(level => level.available !== false);
   const sandboxes = S.sandboxMissions;
-  const prefs = { muted: false, volume: 0.65, grid: true };
+  const prefs = { muted: false, volume: 0.65, musicEnabled: true, musicVolume: 0.35, grid: true };
   try {
     const saved = JSON.parse(localStorage.getItem('scrapline.settings.v1'));
     if (typeof saved?.muted === 'boolean') prefs.muted = saved.muted;
+    if (typeof saved?.musicEnabled === 'boolean') prefs.musicEnabled = saved.musicEnabled;
     if (typeof saved?.grid === 'boolean') prefs.grid = saved.grid;
     if (Number.isFinite(saved?.volume)) prefs.volume = Math.min(1, Math.max(0, saved.volume));
+    if (Number.isFinite(saved?.musicVolume)) prefs.musicVolume = Math.min(1, Math.max(0, saved.musicVolume));
   } catch {}
   let stress = false;
   let noticeTimer;
@@ -39,6 +42,9 @@
   function persistPrefs() {
     audio.setMuted(prefs.muted);
     audio.setVolume(prefs.volume);
+    music?.setEnabled(prefs.musicEnabled);
+    music?.setMuted(prefs.muted);
+    music?.setVolume(prefs.musicVolume);
     try { localStorage.setItem('scrapline.settings.v1', JSON.stringify(prefs)); } catch {}
   }
 
@@ -188,6 +194,7 @@
 
   function unlockAudio() {
     audio.enable();
+    music?.enable();
     persistPrefs();
   }
   document.addEventListener('pointerdown', unlockAudio, { once: true });

@@ -87,14 +87,14 @@
       label: 'Fixed weld',
       keys: 'Touch both parts (≤0.3 m) or ground',
       summary: 'Rigid lock for touching parts (within 0.3 m) or anchoring structures to terrain.',
-      detail: 'Rigid structural weld that locks two touching parts together or anchors a part to terrain. Rigid anchors must sit within 0.3 m of both parts — use Springs, Ropes, or Pistons to bridge open gaps. High load capacity, though sustained overload (>100% Load Index for 0.15 s) will snap it.',
+      detail: 'Rigid structural weld that locks two touching parts together (within 0.3 m) or anchors structures to terrain. Click terrain inside the work area to anchor to the ground. High load capacity, though sustained overload (>100% Load Index for 0.15 s) will snap it.',
     }),
     hinge: Object.freeze({
       id: 'hinge',
       label: 'Hinge',
       keys: 'Touch both parts (≤0.3 m) or ground',
       summary: 'Free-spinning pivot pin for touching parts (within 0.3 m), wheels, and levers.',
-      detail: 'Free-rotating pivot pin that lets two touching parts spin smoothly around a shared point without motor torque. Anchors must sit within 0.3 m of both parts (or wheel rim to frame); placing a Motor on a player wheel Hinge upgrades it in place to powered drive. Handles steady radial loads reliably.',
+      detail: 'Free-rotating pivot pin for touching parts (within 0.3 m), wheels, and swinging arms; placing a Motor on a player wheel Hinge upgrades it in place. Click terrain inside the work area to anchor to the ground. Handles steady radial loads reliably.',
     }),
     motor: Object.freeze({
       id: 'motor',

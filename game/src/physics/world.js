@@ -104,7 +104,7 @@
 
     function impulsePulse(source) {
       const origin = source.getWorldCenter();
-      const radius = 4.1;
+      const radius = 5.8;
       for (const body of bodies.values()) {
         if (body === source || !body.isDynamic()) continue;
         const center = body.getWorldCenter();
@@ -118,7 +118,7 @@
           dy = center.y - origin.y;
           if (Math.hypot(dx, dy) < 1e-7) dy = 1;
         }
-        const scale = 44 * (1 - distance / radius) / Math.hypot(dx, dy);
+        const scale = 110 * (1 - distance / radius) / Math.hypot(dx, dy);
         body.applyLinearImpulse(Vec2(scale * dx, scale * dy), Vec2(point.x, point.y), true);
       }
       emit('charge:fired', { x: origin.x, y: origin.y, radius });

@@ -103,7 +103,21 @@
         volume.step = '0.05';
         volume.value = prefs.volume;
         volume.addEventListener('input', () => { prefs.volume = Number(volume.value); persistPrefs(); });
-        for (const [label, input] of [['Mute sound', mute], ['Sound volume', volume]]) {
+        const musicToggle = element('input');
+        musicToggle.type = 'checkbox';
+        musicToggle.checked = prefs.musicEnabled !== false;
+        musicToggle.addEventListener('change', () => { prefs.musicEnabled = musicToggle.checked; persistPrefs(); });
+        const musicVolume = element('input');
+        musicVolume.type = 'range';
+        musicVolume.min = '0';
+        musicVolume.max = '1';
+        musicVolume.step = '0.05';
+        musicVolume.value = Number.isFinite(prefs.musicVolume) ? prefs.musicVolume : 0.35;
+        musicVolume.addEventListener('input', () => { prefs.musicVolume = Number(musicVolume.value); persistPrefs(); });
+        for (const [label, input] of [
+          ['Mute sound', mute], ['Sound volume', volume],
+          ['Music', musicToggle], ['Music volume', musicVolume],
+        ]) {
           const row = element('label', '', 'settings-row');
           row.append(element('span', label), input);
           content.append(row);

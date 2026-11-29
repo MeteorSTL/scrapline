@@ -3,10 +3,15 @@
 
   const OVERLOAD_SECONDS = 0.15;
 
+  // A joint anchored into terrain is bolted into bedrock rather than into another salvaged part, so it holds this
+  // many times the part's own rating. Without it a single ground weld could barely carry one cantilevered beam.
+  const BEDROCK_FACTOR = 2.5;
+
   function materialJointStrength(type, partA, partB) {
     const strengthA = S.catalog[partA?.type]?.strength ?? Infinity;
     const strengthB = S.catalog[partB?.type]?.strength ?? Infinity;
-    return Number((Math.min(strengthA, strengthB) * S.jointCatalog[type].strength).toFixed(2));
+    const bedrock = !S.catalog[partA?.type] || !S.catalog[partB?.type] ? BEDROCK_FACTOR : 1;
+    return Number((Math.min(strengthA, strengthB) * S.jointCatalog[type].strength * bedrock).toFixed(2));
   }
 
   function jointStrength(data, bodyA, bodyB, allowReinforcement = true) {

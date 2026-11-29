@@ -265,6 +265,50 @@
     badge(ctx, 'CLEARANCE LINE', view.width - 112, p.y - 7, '#ffd5a6');
   }
 
+  function outlineSection(ctx, p, pose, spec, zoom, down) {
+    const w = spec.w * zoom;
+    const h = spec.h * zoom;
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.rotate(-pose.angle);
+    if (down) {
+      ctx.fillStyle = '#18272aa0';
+      ctx.fillRect(-w / 2, -h / 2, w, h);
+    } else {
+      ctx.strokeStyle = '#3c281f';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(-w / 2, -h / 2, w, h);
+      ctx.strokeStyle = '#ffce76';
+      ctx.lineWidth = 1.4;
+      ctx.strokeRect(-w / 2, -h / 2, w, h);
+    }
+    ctx.restore();
+  }
+
+  function drawSectionMarkers(ctx, sections, view) {
+    const lanes = [];
+    for (const { p, top, down } of sections) {
+      if (p.x < 12 || p.x > view.width - 12 || p.y < 12 || p.y > view.height - 12) continue;
+      if (down) {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 9, 0, TAU);
+        ctx.fillStyle = '#16382d';
+        ctx.fill();
+        const green = '#96ffc2';
+        stroke(ctx, green, 2, { x: p.x - 4, y: p.y }, { x: p.x - 1, y: p.y + 3 });
+        stroke(ctx, green, 2, { x: p.x - 1, y: p.y + 3 }, { x: p.x + 5, y: p.y - 4 });
+        continue;
+      }
+      const x = Math.max(25, Math.min(view.width - 25, p.x));
+      let y = Math.max(21, top - 5);
+      while (y > 20 && lanes.some(lane => Math.abs(lane.x - x) < 52 && Math.abs(lane.y - y) < 16)) y -= 17;
+      if (y <= 20) continue;
+      if (top - y > 8) stroke(ctx, '#63452d', 1, { x, y: y + 5 }, { x: p.x, y: top });
+      badge(ctx, 'TARGET', x, y, '#ffd285', 'center');
+      lanes.push({ x, y });
+    }
+  }
+
   function drawDraft(ctx, draft, hover, project, tool) {
     const start = draft?.anchor || draft?.point || draft;
     const end = hover?.anchor || hover?.point || hover;
@@ -280,7 +324,12 @@
     stroke(ctx, ACCENT, 1.5, a, b);
     ctx.restore();
     drawSocket(ctx, a, typeof tool === 'object' ? tool.type : tool, ACCENT, true, 0, 0);
-    if (end) drawSocket(ctx, b, 'hinge', '#9af3cf', false, 0, 0);
+    if (hover?.ground) {
+      drawSocket(ctx, b, tool.type, '#65fff0', false, 0, 0);
+      drawGroundPin(ctx, b, '#65fff0');
+      const width = ctx.canvas.clientWidth || ctx.canvas.width;
+      badge(ctx, 'Ground anchor', Math.max(54, Math.min(width - 54, b.x)), Math.max(16, b.y - 14), '#65fff0', 'center');
+    } else if (end) drawSocket(ctx, b, 'hinge', '#9af3cf', false, 0, 0);
   }
 
   function selectContains(selection, id) {
@@ -353,6 +402,9 @@
         S.drawZone(ctx, mission.buildZone, mission.buildZone.label || 'FABRICATION AREA', project, view, 'build');
       }
       const goals = mission.goals || [];
+      const demolition = goals.find(goal => goal.kind === 'demolish');
+      const targetIds = demolition && new Set([...(mission.props || []), ...(mission.starter?.parts || [])]
+        .filter(part => part.tag === demolition.tag).map(part => part.id));
       for (const goal of goals) {
         if (goal.zone) S.drawZone(ctx, goal.zone, goal.zone.label || goal.label || GOAL_TITLES[goal.kind], project, view, 'goal');
         else if (goal.kind === 'demolish') drawDemolitionTarget(ctx, goal, project, view);
@@ -363,6 +415,8 @@
         : [...(mission.props || []), ...(design?.parts || [])].map(part => [part, null, part.id]);
       const cacheScale = physics && partPairs.length >= 120 ? scale : 0;
       const cargo = [];
+      const sections = [];
+      let downCount = 0;
       const center = { x: 0, y: 0, mass: 0 };
       const rigIds = frame.showMass ? new Set(design?.parts.map(part => part.id) || []) : null;
       for (const [part, body, id] of partPairs) {
@@ -371,6 +425,9 @@
         const p = project(pose.x, pose.y);
         const spec = S.partSpec(part);
         if (!spec) continue;
+        const target = targetIds?.has(id);
+        const down = target && body && S.demolitionSectionDown(demolition, body);
+        if (down) downCount++;
         const selectionMatch = selectContains(selection, id);
         if (rigIds?.has(id)) {
           const mass = body?.getMass() || spec.mass;
@@ -386,6 +443,11 @@
           spent: part.type === 'charge' && physics?.isSpent?.(id),
         });
         if (part.tag === 'cargo') cargo.push({ p, part, pose });
+        if (target) {
+          outlineSection(ctx, p, pose, spec, view.zoom, down);
+          const halfHeight = (spec.w * Math.abs(Math.sin(pose.angle)) + spec.h * Math.abs(Math.cos(pose.angle))) * view.zoom / 2;
+          sections.push({ p, top: p.y - halfHeight, down });
+        }
       }
 
       const joints = physics
@@ -426,6 +488,11 @@
         ctx.restore();
       }
       effects.draw(ctx, project, view);
+      if (demolition) {
+        drawSectionMarkers(ctx, sections, view);
+        const progress = frame.goalProgress?.[goals.indexOf(demolition)] ?? { current: downCount };
+        badge(ctx, S.demolitionLabel(mission, demolition, progress), view.width / 2, 47, '#ffd285', 'center');
+      }
       if (view.width >= 330 && view.height >= 120) drawSpan(ctx, view);
       for (const [index, goal] of goals.entries()) {
         const progress = frame.goalProgress?.[index];

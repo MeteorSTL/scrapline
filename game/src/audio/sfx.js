@@ -11,6 +11,7 @@
     let muted = false;
     let volume = .7;
     let lastImpact = -Infinity;
+    let lastBlast = -Infinity;
     let engineLevel = 0;
 
     function makeNoise() {
@@ -102,7 +103,7 @@
       envelope.gain.exponentialRampToValueAtTime(Math.max(.001, strength), start + .006);
       envelope.gain.exponentialRampToValueAtTime(.0001, start + length);
       source.connect(filter).connect(envelope).connect(output);
-      source.start(start, Math.random() * .65);
+      source.start(start, Math.random() * Math.min(.65, Math.max(0, noise.duration - length)));
       source.stop(start + length + .01);
     }
 
@@ -147,8 +148,12 @@
         if (metal && impulse > 23) tone(461, 330, .10, strength * .32);
       },
       'charge:fired': () => {
-        burst(600, 120, .28, .45, 1.1);
-        tone(105, 36, .25, .22, 'sine');
+        if (context?.state !== 'running' || muted || context.currentTime - lastBlast < .06) return;
+        lastBlast = context.currentTime;
+        tone(94, 33, .58, .65, 'sine');
+        burst(285, 62, .69, .62, .65, .009);
+        burst(2280, 840, .10, .34, .60);
+        burst(700, 180, .31, .24, 1.15, .16);
       },
       'sim:start': () => {
         tone(183, 215, .14, .11);

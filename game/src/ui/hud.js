@@ -136,6 +136,11 @@
       for (const [index, goal] of mission.goals.entries()) {
         const row = element('div', '', 'goal-line');
         const step = progress?.[index];
+        if (goal.kind === 'demolish') {
+          row.append(element('span', S.demolitionLabel(mission, goal, step)), element('span', step?.complete ? '✓' : '', 'goal-value'));
+          goals.append(row);
+          continue;
+        }
         let status = '';
         if (step?.complete) status = '✓';
         else if (step?.kind === 'deliver') {

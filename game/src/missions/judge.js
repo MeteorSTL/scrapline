@@ -21,6 +21,20 @@
     return Math.max(0, Math.ceil((progress.holdSec - progress.hold - epsilon) * 10) / 10).toFixed(1);
   }
 
+  function demolitionSectionDown(goal, body) {
+    return body.getPosition().y <= goal.belowY;
+  }
+
+  function demolitionRequired(goal, trackedCount) {
+    return Math.max(1, Math.ceil(trackedCount * goal.share - epsilon));
+  }
+
+  function demolitionLabel(mission, goal, progress) {
+    const total = progress?.required ?? demolitionRequired(goal,
+      [...mission.props, ...(mission.starter?.parts || [])].filter(part => part.tag === goal.tag).length);
+    return `Sections down ${progress?.current ?? 0} / ${total}`;
+  }
+
   function createJudge(mission, design) {
     const goals = mission.goals || [];
     const trackedParts = [...(mission.props || []), ...(mission.starter?.parts || [])];
@@ -35,7 +49,7 @@
 
     const progress = goals.map(goal => {
       const trackedCount = trackedByTag.get(goal.tag)?.length || 0;
-      const required = goal.kind === 'demolish' ? Math.max(1, Math.ceil(trackedCount * goal.share - epsilon)) : goal.count || 1;
+      const required = goal.kind === 'demolish' ? demolitionRequired(goal, trackedCount) : goal.count || 1;
       return completeProgress(goal, goal.label || goal.kind, required);
     });
 
@@ -50,7 +64,7 @@
     function readGoal(goal, physics, progress) {
       const bodies = taggedBodies(physics, goal.tag);
       if (goal.kind === 'demolish') {
-        return bodies.filter(body => body.getPosition().y <= goal.belowY).length;
+        return bodies.filter(body => demolitionSectionDown(goal, body)).length;
       }
       if (goal.kind === 'cross' && goal.cargoTag) {
         const load = taggedBodies(physics, goal.cargoTag);
@@ -121,5 +135,5 @@
     return { update, progress, get elapsed() { return elapsed; }, get result() { return result; } };
   }
 
-  Object.assign(S, { createJudge, holdTimeLeft });
+  Object.assign(S, { createJudge, holdTimeLeft, demolitionSectionDown, demolitionLabel });
 }());
