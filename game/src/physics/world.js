@@ -206,7 +206,8 @@
     }
 
     // Groups the bodies joined to each other (terrain links excluded) and lets the solver drop contacts between
-    // members of one structure that already overlap at the start, so a built truss does not tear itself apart.
+    // members of one structure that already overlap at the start, so a built truss does not tear itself apart. A part
+    // welded into the terrain likewise ignores only the rock it starts embedded in, never the rest of the map.
     function ignoreOverlapsWithinAssemblies() {
       if (typeof world.ignoreStartingOverlaps !== 'function') return;
       const parent = new Map();
@@ -214,14 +215,19 @@
         while (parent.get(body) && parent.get(body) !== body) body = parent.get(body);
         return body;
       };
+      const weldedToGround = new Set();
       for (const body of bodies.values()) parent.set(body, body);
       for (const { data } of joints.values()) {
-        if (data.a === 'ground' || data.b === 'ground') continue;
+        if (data.a === 'ground' || data.b === 'ground') {
+          if (data.type === 'weld') weldedToGround.add(bodies.get(data.a === 'ground' ? data.b : data.a));
+          continue;
+        }
         const a = bodies.get(data.a);
         const b = bodies.get(data.b);
         if (a && b) parent.set(find(a), find(b));
       }
-      world.ignoreStartingOverlaps((a, b) => find(a) === find(b));
+      // Ground-welded parts already skip terrain through their weld (joints.js), so only part pairs are excused here.
+      world.ignoreStartingOverlaps((a, b) => a !== ground && b !== ground && find(a) === find(b) && weldedToGround !== null);
     }
 
     for (const part of [...(mission.props ?? []), ...(design.parts ?? [])]) addPart(part);

@@ -148,26 +148,33 @@
       this.listeners.get(name).add(handler);
     }
 
-    // Pairs that already overlap when the simulation starts and that `sameAssembly` says belong to one jointed
-    // structure stop colliding with each other: a brace laid across a neighbouring deck plate would otherwise fight
-    // its own welds from the first step. Every other pair, the same parts once apart included, still collides.
+    // Fixture pairs that already overlap when the simulation starts and that `sameAssembly` says are held together
+    // (one jointed structure, or a part welded into the terrain) stop colliding: a brace laid across a neighbouring
+    // deck plate, or a beam bolted into rock, would otherwise fight its own welds from the first step. Only those
+    // exact fixtures are excused, and only until they separate: gatherContacts drops a pair once it no longer
+    // overlaps, so pieces that break apart and fall back together collide again.
     ignoreStartingOverlaps(sameAssembly) {
-      this.ignoredPairs = new Map();
+      this.ignoredFixtures = new Map();
       const shapes = [];
       for (const body of this.bodies) {
-        if (!body.invMass) continue;
-        for (const fixture of body.fixtures) shapes.push({ body, geometry: collisionShape(fixture) });
+        for (const fixture of body.fixtures) shapes.push({ fixture, body, geometry: collisionShape(fixture) });
       }
       for (let i = 0; i < shapes.length; i++) {
         for (let j = i + 1; j < shapes.length; j++) {
-          const a = shapes[i].body;
-          const b = shapes[j].body;
-          if (a === b || !sameAssembly(a, b) || !collision(shapes[i].geometry, shapes[j].geometry)) continue;
-          for (const [x, y] of [[a, b], [b, a]]) {
-            if (!this.ignoredPairs.has(x)) this.ignoredPairs.set(x, new Set());
-            this.ignoredPairs.get(x).add(y);
-          }
+          const a = shapes[i];
+          const b = shapes[j];
+          if (a.body === b.body || (!a.body.invMass && !b.body.invMass) || !sameAssembly(a.body, b.body)) continue;
+          if (collision(a.geometry, b.geometry)) this.setFixturePairIgnored(a.fixture, b.fixture, true);
         }
+      }
+    }
+
+    setFixturePairIgnored(a, b, ignored) {
+      for (const [x, y] of [[a, b], [b, a]]) {
+        if (ignored) {
+          if (!this.ignoredFixtures.has(x)) this.ignoredFixtures.set(x, new Set());
+          this.ignoredFixtures.get(x).add(y);
+        } else this.ignoredFixtures.get(x)?.delete(y);
       }
     }
 
@@ -192,8 +199,11 @@
           if (second.geometry.minX >= first.geometry.maxX) break;
           const b = second.fixture.body;
           if (a === b || (!a.invMass && !b.invMass) || exclusions.get(a)?.has(b) || exclusions.get(b)?.has(a)) continue;
-          if (this.ignoredPairs?.get(a)?.has(b)) continue;
           const geometry = collision(first.geometry, second.geometry);
+          if (this.ignoredFixtures?.get(first.fixture)?.has(second.fixture)) {
+            if (!geometry) this.setFixturePairIgnored(first.fixture, second.fixture, false);
+            continue;
+          }
           if (geometry) contacts.push(new Contact(first.fixture, second.fixture, geometry));
         }
       }

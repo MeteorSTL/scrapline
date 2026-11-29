@@ -37,8 +37,9 @@
       localAnchorA: bodyA.getLocalPoint(a),
       localAnchorB: bodyB.getLocalPoint(b),
       // The virtual ground body owns every terrain fixture, including distant walls, so moving joints keep terrain
-      // contact. A weld into the ground cannot move, though: its contact with the rock it is bolted to only fights
-      // the weld and floods the load reading, so a welded part skips terrain contact.
+      // contact. A weld into the ground cannot move: its contact with the rock it is bolted to only fights the weld,
+      // so while the weld holds the part skips terrain contact (known limit: also the far rock; contact returns once
+      // the weld breaks). Contracts and demos are balanced on this rule.
       collideConnected: data.type !== 'weld' && (data.a === 'ground' || data.b === 'ground'),
     };
     const param = (key, fallback) => S.jointParam(data, key, fallback);
