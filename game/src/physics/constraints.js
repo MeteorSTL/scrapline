@@ -81,6 +81,18 @@
         case 'rope':
           rows.push(this.linear(axis, rA, rB, length - this.maxLength, { max: 0, bias: length < this.maxLength ? (length - this.maxLength) / dt : Math.min(8, 0.25 * (length - this.maxLength) / dt) }));
           break;
+        case 'actuator': {
+          // A hydraulic cylinder can turn at both pins. It only drives the distance between them.
+          if (length < this.minLength) rows.push(this.linear(axis, rA, rB, length - this.minLength, { min: 0 }));
+          else if (length > this.maxLength) rows.push(this.linear(axis, rA, rB, length - this.maxLength, { max: 0 }));
+          else if (this.motor) {
+            const limit = this.maxMotorForce * dt;
+            const requested = this.motorSpeed || clamp(.16 * (this.restLength - length) / dt, -1, 1);
+            const speed = clamp(requested, (this.minLength - length) / dt, (this.maxLength - length) / dt);
+            rows.push(this.linear(axis, rA, rB, 0, { bias: -speed, min: -limit, max: limit }));
+          }
+          break;
+        }
         case 'prismatic': {
           const slide = this.bodyA.getWorldVector(this.localAxisA);
           const normal = perpendicular(slide);
@@ -152,6 +164,15 @@
         if (length > this.maxLength) this.correctAnchor(unit(d), rA, rB, length - this.maxLength);
         return;
       }
+      if (this.kind === 'actuator') {
+        const length = magnitude(d);
+        const error = length - clamp(length, this.minLength, this.maxLength);
+        if (Math.abs(error) >= .003) {
+          const axis = length > 1e-8 ? unit(d) : a.getWorldVector(horizontal);
+          this.correctAnchor(axis, rA, rB, error);
+        }
+        return;
+      }
       if (this.kind === 'weld' || this.kind === 'prismatic') {
         const k = a.invInertia + b.invInertia;
         const angle = b.angle - a.angle - this.referenceAngle;
@@ -176,6 +197,16 @@
   class RevoluteJoint extends Constraint { constructor(options) { super(options, 'revolute'); } }
   class DistanceJoint extends Constraint { constructor(options) { super(options, 'distance'); } }
   class RopeJoint extends Constraint { constructor(options) { super(options, 'rope'); } }
+  class ActuatorJoint extends Constraint {
+    constructor(options) { super(options, 'actuator'); }
+    setMotorSpeed(speed) {
+      if (!speed && this.motorSpeed) {
+        const length = magnitude(sub(this.getAnchorB(), this.getAnchorA()));
+        this.restLength = clamp(length, this.minLength, this.maxLength);
+      }
+      super.setMotorSpeed(speed);
+    }
+  }
   class PrismaticJoint extends Constraint { constructor(options) { super(options, 'prismatic'); } }
   class MouseJoint extends Constraint {
     constructor(options) {
@@ -183,5 +214,5 @@
     }
   }
 
-  S.rigidJoints = { WeldJoint, RevoluteJoint, DistanceJoint, RopeJoint, PrismaticJoint, MouseJoint };
+  S.rigidJoints = { WeldJoint, RevoluteJoint, DistanceJoint, RopeJoint, ActuatorJoint, PrismaticJoint, MouseJoint };
 }(globalThis.SCRAPLINE = globalThis.SCRAPLINE || {}));

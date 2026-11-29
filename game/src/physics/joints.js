@@ -54,17 +54,29 @@
       case 'rope':
         return new engine.RopeJoint({ ...opts, maxLength: param('length', distance) });
       case 'piston': {
-        const angle = Number.isFinite(data.params?.axisAngle) ? data.params.axisAngle : distance > 0.12 ? Math.atan2(b.y - a.y, b.x - a.x) : bodyA.getAngle();
         const stroke = param('stroke');
-        return new engine.PrismaticJoint({
-          ...opts,
-          localAxisA: bodyA.getLocalVector(Vec2(Math.cos(angle), Math.sin(angle))),
-          enableLimit: true,
-          lowerTranslation: data.params?.oneWay === true ? 0 : -stroke / 2,
-          upperTranslation: data.params?.oneWay === true ? stroke : stroke / 2,
+        const lower = data.params?.oneWay === true ? 0 : -stroke / 2;
+        const upper = data.params?.oneWay === true ? stroke : stroke / 2;
+        const motor = {
           enableMotor: data.params?.passive !== true,
           motorSpeed: 0,
           maxMotorForce: param('force'),
+        };
+        const guided = Number.isFinite(data.params?.axisAngle);
+        if (!guided && engine.ActuatorJoint) {
+          const length = Math.hypot(b.x - a.x, b.y - a.y);
+          return new engine.ActuatorJoint({
+            ...opts, ...motor, restLength: length,
+            minLength: Math.max(0, length + lower), maxLength: length + upper,
+          });
+        }
+        const angle = guided ? data.params.axisAngle : distance > 0.12 ? Math.atan2(b.y - a.y, b.x - a.x) : bodyA.getAngle();
+        return new engine.PrismaticJoint({
+          ...opts, ...motor,
+          localAxisA: bodyA.getLocalVector(Vec2(Math.cos(angle), Math.sin(angle))),
+          enableLimit: true,
+          lowerTranslation: lower,
+          upperTranslation: upper,
         });
       }
       default:

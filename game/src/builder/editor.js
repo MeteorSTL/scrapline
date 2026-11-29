@@ -35,9 +35,12 @@
     return candidates.find(fits);
   }
 
-  function sameConnection(joint, a, b, point) {
+  function sameConnection(joint, type, a, b, point) {
     if (!(joint.a === a && joint.b === b || joint.a === b && joint.b === a)) return false;
-    if (b !== 'ground') return true;
+    if (b !== 'ground') {
+      // A cylinder and its hinge act at different points on the same pair of links.
+      return !(type === 'piston' && joint.type === 'hinge' || type === 'hinge' && joint.type === 'piston');
+    }
     return Math.hypot(joint.bx - point.x, joint.by - point.y) < 0.22;
   }
 
@@ -237,7 +240,7 @@
       const first = parts().find(item => item.id === a);
       const axle = axleRule(type, a, b, first, part);
       if (axle.refuse) return tell(axle.refuse);
-      if (!axle.hinge && [...design.joints, ...mission.propJoints].some(joint => sameConnection(joint, a, b, point))) {
+      if (!axle.hinge && [...design.joints, ...mission.propJoints].some(joint => sameConnection(joint, type, a, b, point))) {
         return tell('A joint already connects these parts or terrain anchors.');
       }
       const wheel = wheelFor(type, first, part);

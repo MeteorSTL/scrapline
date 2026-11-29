@@ -174,7 +174,27 @@
         if (ignored) {
           if (!this.ignoredFixtures.has(x)) this.ignoredFixtures.set(x, new Set());
           this.ignoredFixtures.get(x).add(y);
-        } else this.ignoredFixtures.get(x)?.delete(y);
+        } else {
+          const partners = this.ignoredFixtures.get(x);
+          partners?.delete(y);
+          if (!partners?.size) this.ignoredFixtures.delete(x);
+        }
+      }
+    }
+
+    forgetSeparatedFixtures(shapes) {
+      if (!this.ignoredFixtures?.size) return;
+      const geometry = new Map(shapes.map(({ fixture, geometry }) => [fixture, geometry]));
+      const checked = new Set();
+      // Once a pair separates, a later broad-phase pass may never enumerate it at all.
+      for (const [fixture, partners] of this.ignoredFixtures) {
+        const first = geometry.get(fixture);
+        for (const partner of partners) {
+          if (checked.has(partner)) continue;
+          const second = geometry.get(partner);
+          if (!first || !second || !collision(first, second)) this.setFixturePairIgnored(fixture, partner, false);
+        }
+        checked.add(fixture);
       }
     }
 
@@ -189,6 +209,7 @@
       for (const body of this.bodies) {
         for (const fixture of body.fixtures) shapes.push({ fixture, geometry: collisionShape(fixture) });
       }
+      this.forgetSeparatedFixtures(shapes);
       shapes.sort((a, b) => a.geometry.minX - b.geometry.minX);
       const contacts = [];
       for (let i = 0; i < shapes.length; i++) {
@@ -199,11 +220,8 @@
           if (second.geometry.minX >= first.geometry.maxX) break;
           const b = second.fixture.body;
           if (a === b || (!a.invMass && !b.invMass) || exclusions.get(a)?.has(b) || exclusions.get(b)?.has(a)) continue;
+          if (this.ignoredFixtures?.get(first.fixture)?.has(second.fixture)) continue;
           const geometry = collision(first.geometry, second.geometry);
-          if (this.ignoredFixtures?.get(first.fixture)?.has(second.fixture)) {
-            if (!geometry) this.setFixturePairIgnored(first.fixture, second.fixture, false);
-            continue;
-          }
           if (geometry) contacts.push(new Contact(first.fixture, second.fixture, geometry));
         }
       }
