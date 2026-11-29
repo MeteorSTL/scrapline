@@ -63,6 +63,8 @@
       const select = (kind, type) => () => { selectTool(kind, type); inputFocus(); };
       const addTool = (kind, id, label, icon, hotkey, enabled) => {
         const control = toolButton(label, icon, hotkey, activeTool.kind === kind && activeTool.type === id, select(kind, id));
+        const tip = S.fieldGuide?.getTooltip(kind, id, hotkey, label);
+        if (tip) control.title = tip;
         control.disabled = !enabled;
         list.append(control);
       };
@@ -112,7 +114,7 @@
       const labels = { build: '▶ Simulate', simulate: 'Ⅱ Pause', paused: '▶ Resume' };
       byId('run').textContent = labels[mode];
       byId('time-label').hidden = mode === 'build';
-      const status = S.toolHelp[editor.tool.kind];
+      const status = S.fieldGuide?.getToolGuide(editor.tool) || S.toolHelp[editor.tool.kind];
       byId('tool-guide').textContent = mode === 'build'
         ? editor.jointDraft ? 'Choose the second anchor · Esc cancels' : status || 'Click to place a fixed terrain block'
         : place() ? 'Click to spawn · A/D drive · W/S extend · Q/E auxiliary' : mission.sandbox

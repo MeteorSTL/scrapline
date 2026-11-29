@@ -62,6 +62,8 @@
     const heading = element('p');
     heading.append(element('strong', spec.label));
     root.replaceChildren(heading);
+    const guideText = S.fieldGuide?.getItemGuide(item, joint);
+    if (guideText) root.append(element('p', guideText, 'inspector-guide'));
     if (!joint) root.append(element('p', spec.mass.toFixed(1) + ' kg · ' + spec.cost + ' cr'));
     if (item.locked) {
       root.append(element('p', 'Supplied by this contract.'));

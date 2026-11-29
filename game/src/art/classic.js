@@ -857,15 +857,17 @@
   }
 
   function drawProvingGroundHeroLandmark(ctx, width, height, baseY, camX, zoom, theme, timeSec) {
-    const s = clamp(Math.min(width / 1280, height / 720), 0.7, 1.35);
-    const shift = clamp(-camX * zoom * 0.055, -width * 0.16, width * 0.16);
-    const cx = width * 0.54 + shift;
-    const towerH = 225 * s;
-    const span = 270 * s;
+    const s = clamp(Math.min(width / 1280, height / 720), 0.7, 1.35) * 0.84;
+    const shift = clamp(-camX * zoom * 0.05, -width * 0.14, width * 0.14);
+    const cx = width * 0.60 + shift;
+    const towerH = 205 * s;
+    const span = 250 * s;
 
     ctx.save();
-    ctx.fillStyle = theme.structureMid;
-    ctx.strokeStyle = theme.structureMid;
+    // Soften opacity so the proving-ground gantry stays strictly in the distant background
+    ctx.globalAlpha = 0.46;
+    ctx.fillStyle = theme.structureFar;
+    ctx.strokeStyle = theme.structureFar;
 
     // Monumental twin-leg proving-ground gantry crane with X-bracing
     const leftX = cx - span * 0.5;
@@ -1031,18 +1033,21 @@
   }
 
   function drawCanyonHeroLandmark(ctx, width, height, baseY, camX, zoom, theme) {
-    const s = clamp(Math.min(width / 1280, height / 720), 0.7, 1.35);
-    const shift = clamp(-camX * zoom * 0.055, -width * 0.14, width * 0.14);
-    const cx = width * 0.52 + shift;
-    const deckY = baseY - 118 * s;
-    const halfSpan = 275 * s;
+    // Scaled smaller, lifted high above the playable bridge deck, and strongly fogged
+    // so it reads unmistakably as a distant ruined viaduct rather than a buildable span.
+    const s = clamp(Math.min(width / 1280, height / 720), 0.7, 1.35) * 0.56;
+    const shift = clamp(-camX * zoom * 0.035, -width * 0.10, width * 0.10);
+    const cx = width * 0.68 + shift;
+    const deckY = baseY - 208 * s;
+    const halfSpan = 245 * s;
     const leftTowerX = cx - halfSpan;
     const rightTowerX = cx + halfSpan;
-    const towerTopY = deckY - 132 * s;
+    const towerTopY = deckY - 118 * s;
 
     ctx.save();
-    ctx.fillStyle = theme.structureMid;
-    ctx.strokeStyle = theme.structureMid;
+    ctx.globalAlpha = 0.40;
+    ctx.fillStyle = theme.structureFar;
+    ctx.strokeStyle = theme.structureFar;
 
     // Massive riveted canyon suspension & steel-arch bridge broken at mid-span
     for (const tx of [leftTowerX, rightTowerX]) {

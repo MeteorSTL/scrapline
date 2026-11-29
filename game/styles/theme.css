@@ -972,6 +972,93 @@ select.select-input:focus {
    10. Compact Desktop Viewport Safeguards (e.g., 1280x720)
    ========================================================================== */
 
+#tool-guide {
+  max-width: min(500px, 44vw);
+  line-height: 1.38;
+  color: var(--sl-text);
+}
+
+.inspector-guide {
+  font-size: 11px;
+  line-height: 1.42;
+  color: var(--sl-text-secondary);
+  padding: 6px 8px;
+  background: var(--sl-bg-well);
+  border-left: 2px solid var(--sl-teal);
+  border-radius: 2px;
+}
+
+.manual-tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 11px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--sl-border);
+}
+
+.manual-tabs button {
+  padding: 5px 10px;
+  font-size: 11px;
+}
+
+.manual-page {
+  max-height: min(56vh, 440px);
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.guide-heading {
+  margin: 10px 0 6px;
+  font-family: var(--sl-font-mono);
+  font-size: 11px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--sl-amber-bright);
+}
+
+.guide-heading:first-child {
+  margin-top: 0;
+}
+
+.guide-list {
+  display: grid;
+  gap: 6px;
+}
+
+.guide-item {
+  padding: 7px 9px;
+  background: var(--sl-bg-well);
+  border: 1px solid var(--sl-border-subtle);
+  border-radius: var(--sl-radius-sm);
+}
+
+.guide-item-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 3px;
+}
+
+.guide-item-head strong {
+  color: var(--sl-text);
+  font-size: 12px;
+}
+
+.guide-meta {
+  font-family: var(--sl-font-mono);
+  font-size: 10px;
+  color: var(--sl-teal);
+}
+
+.guide-item p {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.42;
+  color: var(--sl-text-secondary);
+}
+
 @media (max-width: 1366px) {
   .panel-left {
     width: 224px;

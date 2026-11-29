@@ -51,11 +51,40 @@
       }
     }
 
-    function help() {
+    function help(page = 'controls') {
       openUtility('Field manual', () => {
-        const list = element('dl', '', 'manual');
-        for (const [key, action] of keys) list.append(element('dt', key), element('dd', action));
-        content.append(list);
+        const tabs = element('div', '', 'manual-tabs');
+        const body = element('div', '', 'manual-page');
+        const renderPage = active => {
+          body.replaceChildren();
+          for (const btn of tabs.children) btn.setAttribute('aria-pressed', String(btn.dataset.page === active));
+          if (active === 'guide' && S.fieldGuide) {
+            const { parts, joints } = S.fieldGuide.listAll();
+            for (const [heading, items] of [['Structural & Active Parts (9)', parts], ['Mechanical Joints (6)', joints]]) {
+              body.append(element('h3', heading, 'guide-heading'));
+              const list = element('div', '', 'guide-list');
+              for (const entry of items) {
+                const card = element('div', '', 'guide-item');
+                const top = element('div', '', 'guide-item-head');
+                top.append(element('strong', entry.label), element('span', entry.keys, 'guide-meta'));
+                card.append(top, element('p', entry.detail));
+                list.append(card);
+              }
+              body.append(list);
+            }
+            return;
+          }
+          const list = element('dl', '', 'manual');
+          for (const [key, action] of keys) list.append(element('dt', key), element('dd', action));
+          body.append(list);
+        };
+        for (const [id, label] of [['controls', 'Controls'], ['guide', 'Parts & Joints']]) {
+          const tabBtn = button(label, () => renderPage(id));
+          tabBtn.dataset.page = id;
+          tabs.append(tabBtn);
+        }
+        content.append(tabs, body);
+        renderPage(page === 'guide' ? 'guide' : 'controls');
       });
     }
 

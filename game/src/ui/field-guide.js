@@ -1,0 +1,191 @@
+/**
+ * SCRAPLINE — Wasteland Engineering Bureau
+ * English Field Guide for all 9 structural/active parts and 6 mechanical joints.
+ *
+ * Supplies detailed 2-3 sentence descriptions (purpose, attachment method,
+ * control keys, and physical behavior) for:
+ * - Bottom-left build status bar (#tool-guide via hud.js)
+ * - Tool button hover tooltips (hud.js)
+ * - Part/joint inspector description header (panels.js)
+ * - Manual "Parts & Joints" reference page (menu.js)
+ */
+
+(function registerFieldGuide(root) {
+  'use strict';
+
+  const S = root.SCRAPLINE = root.SCRAPLINE || {};
+
+  const parts = Object.freeze({
+    beam: Object.freeze({
+      id: 'beam',
+      label: 'Steel beam',
+      keys: 'Z / X rotate · Drag to place',
+      summary: 'Heavy high-strength steel girder for chassis, trusses, and bridge decks.',
+      detail: 'Heavy structural steel girder for vehicle frames, bridge spans, and load-bearing trusses. Attach other parts to it with Welds, Hinges, or Motors, and press Z/X to rotate before placing. High strength and weight resist bending, though overloaded joints still snap.',
+    }),
+    plate: Object.freeze({
+      id: 'plate',
+      label: 'Metal plate',
+      keys: 'Z / X rotate · Drag to place',
+      summary: 'Wide armored steel deck for cargo beds, ramps, shields, and chutes.',
+      detail: 'Wide steel deck ideal for cargo beds, delivery chutes, ramps, and armored ram faces. Weld it across Steel beams or directly to ground anchors to form stable platforms. Medium-heavy and sturdy with balanced friction for sliding or carrying freight.',
+    }),
+    wheel: Object.freeze({
+      id: 'wheel',
+      label: 'Tread wheel',
+      keys: 'Attach Motor (A/D) or Hinge · 1 axle/wheel',
+      summary: 'High-grip rubber tire for rolling transport; mount to a frame via Motor or Hinge.',
+      detail: 'High-friction rubber tire built for traction over ramps, bridges, and rough wasteland ground. Connect its hub to a beam or plate with a Motor (A/D drive) or free-rolling Hinge — each wheel takes one axle and cannot motor directly to another wheel. Larger radii clear bumps easily.',
+    }),
+    plank: Object.freeze({
+      id: 'plank',
+      label: 'Salvage plank',
+      keys: 'Z / X rotate · Low cost',
+      summary: 'Lightweight, inexpensive timber beam with low joint strength.',
+      detail: 'Lightweight salvage timber for cheap ramps, bracing, and budget-saving extensions. Fasten it with Welds or Hinges like a steel beam, using Z/X to angle slopes. Very light and high-friction, but fragile — heavy loads or hard impacts will break its joints quickly.',
+    }),
+    weight: Object.freeze({
+      id: 'weight',
+      label: 'Counterweight',
+      keys: 'Adjustable mass in Inspector',
+      summary: 'Ultra-dense steel ballast for crane balance, low center of gravity, and rams.',
+      detail: 'Ultra-dense steel ballast block for balancing cranes, anchoring tipsy vehicles, or powering demolition rams and pendulums. Weld it to the tail of a boom or tip of a swinging arm, then tune its mass in the Inspector. Extremely heavy and tough, adding strong momentum.',
+    }),
+    crate: Object.freeze({
+      id: 'crate',
+      label: 'Freight crate',
+      keys: 'Passive cargo · Weld or carry loose',
+      summary: 'Medium-weight wooden cargo box for haul tests and mission payloads.',
+      detail: 'Standard timber freight box used as contract payloads or test ballast in the free sandbox. Carry it inside a walled bed, hang it from a Rope, or latch it directly with a Weld. Medium weight with moderate strength — severe slams can shear weak welds.',
+    }),
+    thruster: Object.freeze({
+      id: 'thruster',
+      label: 'Vector thruster',
+      keys: 'Assign A/D, W/S, or Q/E · Z/X aim',
+      summary: 'Directional rocket thruster controllable by key group; watch weld load at high thrust.',
+      detail: 'Directional propulsion unit that pushes along its nozzle axis while its control group (default A/D, configurable to W/S or Q/E) is held. Weld it onto a chassis or crate and rotate with Z/X to aim thrust. High force delivers strong acceleration, but excessive thrust can rip loose weak welds.',
+    }),
+    balloon: Object.freeze({
+      id: 'balloon',
+      label: 'Lift bag',
+      keys: 'Passive lift · Tune Lift N in Inspector',
+      summary: 'Buoyant gas bag that offsets weight for floating crossings and gentle drops.',
+      detail: 'Buoyant lift bag that applies continuous upward force to lighten rigs, float cargo across chasms, or cushion drops. Tether it above your frame with a Rope or Weld, and adjust radius and lift force in the Inspector. Very light and bouncy, but fragile under hard collisions.',
+    }),
+    charge: Object.freeze({
+      id: 'charge',
+      label: 'Impulse pack',
+      keys: 'Trigger via A/D, W/S, or Q/E',
+      summary: 'One-shot explosive impulse device for demolition, catapults, and stage separation.',
+      detail: 'One-shot demolition pack that fires a sharp radial blast impulse when its assigned control group key is pressed. Weld it directly to a rig or target structure and pick a trigger key (A/D, W/S, or Q/E) in the Inspector. Useful for breaking stubborn joints or launching payloads in sandbox tests.',
+    }),
+  });
+
+  const joints = Object.freeze({
+    weld: Object.freeze({
+      id: 'weld',
+      label: 'Fixed weld',
+      keys: 'Pick part A → part B or ground',
+      summary: 'Rigid lock preventing relative movement or rotation; anchors structures to terrain.',
+      detail: 'Rigid structural weld that locks two overlapping parts together — or anchors a part directly to terrain. Click the first part, then a second part or the ground to fuse them. High load capacity, though sustained overload (>100% Load Index for 0.15 s) will snap it.',
+    }),
+    hinge: Object.freeze({
+      id: 'hinge',
+      label: 'Hinge',
+      keys: 'Pick part A → part B or ground',
+      summary: 'Free-spinning pivot pin for unpowered wheels, pendulums, levers, and crane arms.',
+      detail: 'Free-rotating pivot pin that lets two parts spin smoothly around a shared point without motor torque. Click a wheel or arm first, then its frame or terrain anchor; placing a Motor on an existing wheel hinge upgrades it to powered drive. Handles steady radial loads reliably.',
+    }),
+    motor: Object.freeze({
+      id: 'motor',
+      label: 'Rotary motor',
+      keys: 'Default A/D · Configurable W/S, Q/E',
+      summary: 'Powered rotary drive for wheels and arms; pick wheel first, then chassis frame.',
+      detail: 'Powered drive axle that rotates a wheel or swinging arm against its frame using A/D by default (or W/S, Q/E in Inspector). Always pick the wheel or arm first, then the beam or plate it mounts on — wheels cannot motor to each other. Tune speed and torque so light rigs do not wheelie or snap.',
+    }),
+    spring: Object.freeze({
+      id: 'spring',
+      label: 'Suspension spring',
+      keys: 'Pick anchor A → anchor B or ground',
+      summary: 'Elastic coil with adjustable stiffness and damping for suspensions and catapults.',
+      detail: 'Elastic suspension link that pulls or pushes between two anchor points to absorb shocks and store energy. Click an anchor on the first part, then a second part or ground point, and tune rest length, frequency, and damping in the Inspector. Ideal for off-road suspension and soft landings.',
+    }),
+    rope: Object.freeze({
+      id: 'rope',
+      label: 'Tow rope',
+      keys: 'Pick anchor A → anchor B or ground',
+      summary: 'Tension-only cable that goes slack when compressed; great for cranes and lift bags.',
+      detail: 'Flexible tension-only cable that tightens at its maximum length and goes completely slack when compressed. Connect any two parts or a ground anchor for crane hoists, slung freight, or lift-bag tethers. Lower break threshold than steel joints — avoid sudden high-speed jerks.',
+    }),
+    piston: Object.freeze({
+      id: 'piston',
+      label: 'Hydraulic piston',
+      keys: 'Default W/S · Configurable A/D, Q/E',
+      summary: 'Powered telescoping actuator that extends and retracts along its axis.',
+      detail: 'Powered telescoping actuator that extends and retracts between two anchors using W/S by default (configurable to A/D or Q/E). Click anchor A, then anchor B or terrain, and adjust stroke, speed, and force in the Inspector. Built for scissor lifts, crane jibs, and heavy pushing rams.',
+    }),
+  });
+
+  const tools = Object.freeze({
+    select: Object.freeze({
+      id: 'select',
+      label: 'Select & move',
+      keys: 'Click · Drag · Shift multi-select · Z/X rotate · Del remove',
+      summary: 'Select, reposition, rotate, inspect, or delete placed parts and joints.',
+      detail: 'Select any part or joint to inspect its parameters, drag parts to reposition, or hold Shift to select multiple parts at once. Press Z/X to rotate, Ctrl+D to duplicate, and Delete to remove.',
+    }),
+    terrain: Object.freeze({
+      id: 'terrain',
+      label: 'Terrain block',
+      keys: 'Click in work area (Sandbox only)',
+      summary: 'Place immovable static ground blocks inside the sandbox work area.',
+      detail: 'Places a fixed static terrain block inside the sandbox work area to build custom ramps, obstacles, or anchor ledges. Terrain blocks never move under gravity and support ground welds.',
+    }),
+  });
+
+  function getEntry(kind, type) {
+    if (kind === 'part') return parts[type] || null;
+    if (kind === 'joint') return joints[type] || null;
+    if (kind === 'select') return tools.select;
+    if (kind === 'terrain') return tools.terrain;
+    return null;
+  }
+
+  function getToolGuide(tool) {
+    if (!tool) return tools.select.detail;
+    const entry = getEntry(tool.kind, tool.type);
+    return entry ? entry.detail : tools.select.detail;
+  }
+
+  function getItemGuide(item, isJoint) {
+    if (!item || !item.type) return '';
+    const entry = isJoint ? joints[item.type] : parts[item.type];
+    return entry ? entry.detail : '';
+  }
+
+  function getTooltip(kind, type, hotkey, buttonLabel) {
+    const entry = getEntry(kind, type);
+    if (!entry) return '';
+    const title = buttonLabel || entry.label;
+    const prefix = hotkey ? `${title} (${hotkey})` : title;
+    return `${prefix} — ${entry.summary}`;
+  }
+
+  function listAll() {
+    return {
+      parts: Object.values(parts),
+      joints: Object.values(joints),
+    };
+  }
+
+  S.fieldGuide = Object.freeze({
+    parts,
+    joints,
+    tools,
+    getEntry,
+    getToolGuide,
+    getItemGuide,
+    getTooltip,
+    listAll,
+  });
+})(globalThis);
