@@ -13,6 +13,7 @@
     const reduced = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches || false;
     let shake = 0;
     let blastShake = 0;
+    let screenFlash = 0;
 
     function eject(x, y, count, intensity, kind, fracture = false, blast = false) {
       const amount = reduced ? Math.ceil(count / 4) : count;
@@ -42,6 +43,7 @@
       pulses.length = 0;
       shake = 0;
       blastShake = 0;
+      screenFlash = 0;
     }
 
     const handlers = {
@@ -63,11 +65,13 @@
         if (magnitude > .55) shake = Math.max(shake, magnitude * .28);
       },
       'charge:fired': ({ x, y, radius }) => {
-        eject(x, y, 32, 5.4, 'dust', true, true);
-        eject(x, y, 28, 10, 'shard', true, true);
-        eject(x, y, 48, 15, 'spark', true, true);
-        pulse(x, y, .72, radius, '#fff0ad', false, true);
+        eject(x, y, 44, 6.4, 'dust', true, true);
+        eject(x, y, 38, 12.2, 'shard', true, true);
+        eject(x, y, 68, 17.5, 'spark', true, true);
+        pulse(x, y, .78, radius, '#fff4b8', false, true);
+        pulse(x, y, .46, radius * .68, '#ffffff', false, true);
         blastShake = 1;
+        screenFlash = .13;
       },
       'joint:created': ({ joint }) => {
         pulse(joint.ax, joint.ay, .26, .6, '#89e3c6');
@@ -81,7 +85,8 @@
 
     function update(dt) {
       shake = Math.max(0, shake - dt * 2.15);
-      blastShake = Math.max(0, blastShake - dt * 2.55);
+      blastShake = Math.max(0, blastShake - dt * 2.25);
+      screenFlash = Math.max(0, screenFlash - dt);
       for (let i = particles.length - 1; i >= 0; i--) {
         const particle = particles[i];
         particle.life -= dt;
@@ -186,15 +191,15 @@
 
     function drawBlast(ctx, p, reach, remaining) {
       const age = 1 - remaining;
-      const radius = reach * (.14 + .86 * (1 - remaining * remaining));
-      const flash = Math.max(0, 1 - age / .38);
+      const radius = reach * (.16 + .84 * (1 - remaining * remaining));
+      const flash = Math.max(0, 1 - age / .44);
       if (flash && !reduced) {
-        const spread = Math.max(14, reach * (.30 + .72 * age));
+        const spread = Math.max(18, reach * (.38 + .78 * age));
         const gradient = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, spread);
         gradient.addColorStop(0, '#ffffff');
-        gradient.addColorStop(.24, '#fffbc3');
-        gradient.addColorStop(.51, '#ffba42dc');
-        gradient.addColorStop(.76, '#ff812b58');
+        gradient.addColorStop(.28, '#fffcc8');
+        gradient.addColorStop(.54, '#ffbf48e6');
+        gradient.addColorStop(.78, '#ff7d2674');
         gradient.addColorStop(1, '#ff5b1700');
         ctx.globalAlpha = flash;
         ctx.fillStyle = gradient;
@@ -202,12 +207,15 @@
       }
       ctx.beginPath();
       ctx.arc(p.x, p.y, Math.max(1, radius), 0, TAU);
-      ctx.globalAlpha = remaining * (reduced ? .45 : .88);
-      ctx.strokeStyle = '#a84d22';
-      ctx.lineWidth = 6;
+      ctx.globalAlpha = remaining * (reduced ? .55 : .96);
+      ctx.strokeStyle = '#ff8a2a';
+      ctx.lineWidth = 11;
       ctx.stroke();
-      ctx.strokeStyle = '#fff0ad';
-      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = '#ffe27a';
+      ctx.lineWidth = 6.2;
+      ctx.stroke();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2.8;
       ctx.stroke();
     }
 
@@ -228,6 +236,12 @@
         const remaining = particle.life / particle.maxLife;
         if (particle.kind === 'shard') drawFragment(ctx, particle, p, remaining, scale);
         else drawSpark(ctx, particle, p, remaining, project);
+      }
+      if (screenFlash > 0 && !reduced) {
+        const flashAlpha = Math.min(1, screenFlash / .13) * .46;
+        ctx.globalAlpha = flashAlpha;
+        ctx.fillStyle = '#fff9d6';
+        ctx.fillRect(0, 0, view.width, view.height);
       }
       ctx.restore();
     }

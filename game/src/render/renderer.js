@@ -272,40 +272,57 @@
     ctx.translate(p.x, p.y);
     ctx.rotate(-pose.angle);
     if (down) {
-      ctx.fillStyle = '#18272aa0';
+      ctx.fillStyle = '#14262196';
       ctx.fillRect(-w / 2, -h / 2, w, h);
+      ctx.strokeStyle = '#6cf5ad';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(-w / 2, -h / 2, w, h);
     } else {
-      ctx.strokeStyle = '#3c281f';
-      ctx.lineWidth = 3;
+      ctx.setLineDash([5, 4]);
+      ctx.strokeStyle = '#332016c8';
+      ctx.lineWidth = 3.2;
       ctx.strokeRect(-w / 2, -h / 2, w, h);
-      ctx.strokeStyle = '#ffce76';
-      ctx.lineWidth = 1.4;
+      ctx.strokeStyle = '#ffc95c';
+      ctx.lineWidth = 1.8;
       ctx.strokeRect(-w / 2, -h / 2, w, h);
+      ctx.setLineDash([]);
     }
     ctx.restore();
   }
 
   function drawSectionMarkers(ctx, sections, view) {
-    const lanes = [];
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let minTop = Infinity;
+    let standing = 0;
+
     for (const { p, top, down } of sections) {
       if (p.x < 12 || p.x > view.width - 12 || p.y < 12 || p.y > view.height - 12) continue;
       if (down) {
         ctx.beginPath();
-        ctx.arc(p.x, p.y, 9, 0, TAU);
-        ctx.fillStyle = '#16382d';
+        ctx.arc(p.x, p.y, 9.5, 0, TAU);
+        ctx.fillStyle = '#143829eb';
         ctx.fill();
+        ctx.strokeStyle = '#6cf5ad';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
         const green = '#96ffc2';
-        stroke(ctx, green, 2, { x: p.x - 4, y: p.y }, { x: p.x - 1, y: p.y + 3 });
-        stroke(ctx, green, 2, { x: p.x - 1, y: p.y + 3 }, { x: p.x + 5, y: p.y - 4 });
+        stroke(ctx, green, 2.2, { x: p.x - 4, y: p.y }, { x: p.x - 1, y: p.y + 3 });
+        stroke(ctx, green, 2.2, { x: p.x - 1, y: p.y + 3 }, { x: p.x + 5, y: p.y - 4 });
         continue;
       }
-      const x = Math.max(25, Math.min(view.width - 25, p.x));
-      let y = Math.max(21, top - 5);
-      while (y > 20 && lanes.some(lane => Math.abs(lane.x - x) < 52 && Math.abs(lane.y - y) < 16)) y -= 17;
-      if (y <= 20) continue;
-      if (top - y > 8) stroke(ctx, '#63452d', 1, { x, y: y + 5 }, { x: p.x, y: top });
-      badge(ctx, 'TARGET', x, y, '#ffd285', 'center');
-      lanes.push({ x, y });
+      standing++;
+      if (p.x < minX) minX = p.x;
+      if (p.x > maxX) maxX = p.x;
+      if (top < minTop) minTop = top;
+    }
+
+    // Draw a single clean TARGET banner above the entire standing target structure
+    if (standing > 0 && Number.isFinite(minTop)) {
+      const cx = Math.max(40, Math.min(view.width - 40, (minX + maxX) * 0.5));
+      const labelY = Math.max(26, minTop - 16);
+      stroke(ctx, '#ffce76a8', 1.2, { x: cx, y: labelY + 5 }, { x: cx, y: Math.max(labelY + 5, minTop - 2) });
+      badge(ctx, 'TARGET', cx, labelY, '#ffd285', 'center');
     }
   }
 

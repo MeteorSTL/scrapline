@@ -15,6 +15,7 @@
     const drive = new Map();
     const activeParts = new Map();
     const spentImpulsePacks = new Set();
+    const activeBlasts = [];
     const broken = [];
     let elapsed = 0;
     let impactAfter = 0;
@@ -102,9 +103,7 @@
       emit('impact', { x: point.x, y: point.y, impulse: magnitude, material: S.catalog[part?.type]?.material ?? S.catalog[surface?.type]?.material ?? 'rock' });
     }
 
-    function impulsePulse(source) {
-      const origin = source.getWorldCenter();
-      const radius = 5.8;
+    function applyBlastWave(origin, source, radius, impulseMagnitude) {
       for (const body of bodies.values()) {
         if (body === source || !body.isDynamic()) continue;
         const center = body.getWorldCenter();
@@ -118,10 +117,31 @@
           dy = center.y - origin.y;
           if (Math.hypot(dx, dy) < 1e-7) dy = 1;
         }
-        const scale = 110 * (1 - distance / radius) / Math.hypot(dx, dy);
-        body.applyLinearImpulse(Vec2(scale * dx, scale * dy), Vec2(point.x, point.y), true);
+        const falloff = 1 - distance / radius;
+        const dirLen = Math.hypot(dx, dy);
+        const mag = impulseMagnitude * falloff / dirLen;
+        body.applyLinearImpulse(Vec2(mag * dx, mag * dy), Vec2(point.x, point.y), true);
       }
+    }
+
+    function impulsePulse(source) {
+      const origin = source.getWorldCenter();
+      const radius = 4.8;
+      // Immediate shock impulse plus a sustained 0.24 s blast overpressure wave
+      // so real joint overload (>0.15 s) fractures load-bearing columns naturally.
+      applyBlastWave(origin, source, radius, 100);
+      activeBlasts.push({ x: origin.x, y: origin.y, source, radius, peakForce: 365, life: 0.24, maxLife: 0.24 });
       emit('charge:fired', { x: origin.x, y: origin.y, radius });
+    }
+
+    function stepActiveBlasts(dt) {
+      for (let i = activeBlasts.length - 1; i >= 0; i--) {
+        const b = activeBlasts[i];
+        const strength = b.peakForce * (0.35 + 0.65 * (b.life / b.maxLife)) * dt;
+        applyBlastWave({ x: b.x, y: b.y }, b.source, b.radius, strength);
+        b.life -= dt;
+        if (b.life <= 0) activeBlasts.splice(i, 1);
+      }
     }
 
     function activateParts(controls) {
@@ -155,6 +175,7 @@
     function step(dt, controls = {}) {
       elapsed += dt;
       activateParts(controls);
+      stepActiveBlasts(dt);
       for (const entry of joints.values()) S.driveConstraint(entry, controls);
       world.step(dt, 10, 8);
       for (const [id, entry] of joints) {
