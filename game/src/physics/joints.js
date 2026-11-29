@@ -36,8 +36,10 @@
       bodyB,
       localAnchorA: bodyA.getLocalPoint(a),
       localAnchorB: bodyB.getLocalPoint(b),
-      // The virtual ground body owns every terrain fixture, including distant walls.
-      collideConnected: data.a === 'ground' || data.b === 'ground',
+      // The virtual ground body owns every terrain fixture, including distant walls, so moving joints keep terrain
+      // contact. A weld into the ground cannot move, though: its contact with the rock it is bolted to only fights
+      // the weld and floods the load reading, so a welded part skips terrain contact.
+      collideConnected: data.type !== 'weld' && (data.a === 'ground' || data.b === 'ground'),
     };
     const param = (key, fallback) => S.jointParam(data, key, fallback);
     switch (data.type) {
