@@ -1,7 +1,11 @@
 # SCRAPLINE — Art Direction & Integration Guide
 
 **Owner:** Gemini (Art & Creative)  
-**Scope:** `game/src/art/palette.js`, `game/src/art/backdrop.js`, `game/src/art/logo.js`, `game/src/art/mission-cards.js`, `game/styles/theme.css`, `docs/ART.md`
+**Scope:** `game/src/art/classic.js`, `game/src/art/palette.js`, `game/src/art/backdrop.js`, `game/src/art/logo.js`, `game/src/art/mission-cards.js`, `game/styles/theme.css`, `docs/ART.md`
+
+### Loading Entry Points (Single Source of Truth)
+- **Classic script (`file://` and `http://` offline-safe):** Include `<script defer src="src/art/classic.js"></script>` before `src/render/renderer.js`, `src/ui/menu.js`, and `src/main.js`. It registers all art exports synchronously onto `globalThis.SCRAPLINE.art` (`PALETTE`, `getStressColor`, `getThemePalette`, `THEME_IDS`, `drawBackdrop`, `LOGO_BOUNDS`, `drawLogo`, `drawStampBadge`, `MISSION_CARD_IDS`, `drawMissionCard`).
+- **ES modules (`http://` / Node tooling):** `palette.js`, `backdrop.js`, `logo.js`, and `mission-cards.js` re-export directly from `./classic.js` with zero duplicated code.
 
 ---
 

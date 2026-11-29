@@ -197,6 +197,6 @@
       ['settings', settings], ['menu-settings', settings], ['help', help], ['menu-help', help],
       ['close-menu', () => menu.close()], ['close-utility', () => utility.close()],
     ]) byId(id).addEventListener('click', action);
-    return { show, refreshArt };
+    return { show };
   };
 })(globalThis.SCRAPLINE);

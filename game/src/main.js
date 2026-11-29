@@ -215,17 +215,4 @@
   }
   S.on('mission:complete', finish);
   S.on('mission:failed', finish);
-
-  if (location.protocol !== 'file:') {
-    Promise.allSettled([
-      import('./art/palette.js'), import('./art/backdrop.js'), import('./art/logo.js'), import('./art/mission-cards.js'),
-    ]).then(modules => {
-      S.art ??= {};
-      for (const module of modules) {
-        if (module.status === 'fulfilled') Object.assign(S.art, module.value);
-        else console.warn('Optional artwork could not load.', module.reason);
-      }
-      menu.refreshArt();
-    }).catch(error => console.warn('Artwork could not be drawn.', error));
-  }
 })(globalThis.SCRAPLINE);
