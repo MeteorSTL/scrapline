@@ -39,7 +39,8 @@
   }
 
   function groundTargets(mission) {
-    return [...(mission.markers || []).filter(marker => marker.kind === 'anchor'), ...mission.terrain.flatMap(terrainCorners)];
+    const corners = mission.terrain.flatMap(terrainCorners).map(corner => ({ ...corner, terrainCorner: true }));
+    return [...(mission.markers || []).filter(marker => marker.kind === 'anchor'), ...corners];
   }
 
   function closestEnd(point, targets) {
@@ -55,27 +56,37 @@
   }
 
   function snapEnds(parts, targets) {
-    const ends = parts.flatMap(partEnds);
+    const ends = parts.filter(hasEnds).flatMap(part => {
+      const angle = part.angle || 0;
+      const halfHeight = S.partSpec(part).h / 2;
+      const bottom = rotate(0, Math.cos(angle) < 0 ? halfHeight : -halfHeight, angle);
+      return partEnds(part).map(end => ({ ...end, bottom: { x: end.x + bottom.x, y: end.y + bottom.y } }));
+    });
+    const contact = (end, target) => target.terrainCorner ? end.bottom : end;
     let best = reach;
     let dx = 0;
     let dy = 0;
     let picked = null;
     for (const end of ends) {
-      const target = closestEnd(end, targets);
-      if (!target) continue;
-      const distance = Math.hypot(target.x - end.x, target.y - end.y);
-      if (distance >= best) continue;
-      best = distance;
-      dx = target.x - end.x;
-      dy = target.y - end.y;
-      picked = target;
+      for (const target of targets) {
+        const point = contact(end, target);
+        const distance = Math.hypot(target.x - point.x, target.y - point.y);
+        if (distance >= best) continue;
+        best = distance;
+        dx = target.x - point.x;
+        dy = target.y - point.y;
+        picked = target;
+      }
     }
     const aligned = [];
     if (picked) {
       aligned.push(picked);
       for (const end of ends) {
-        const match = closestEnd({ x: end.x + dx, y: end.y + dy }, targets);
-        if (match && Math.hypot(match.x - end.x - dx, match.y - end.y - dy) < 1e-7 &&
+        const match = targets.find(target => {
+          const point = contact(end, target);
+          return Math.hypot(target.x - point.x - dx, target.y - point.y - dy) < 1e-7;
+        });
+        if (match &&
           !aligned.some(target => Math.hypot(target.x - match.x, target.y - match.y) < 1e-7)) aligned.push(match);
       }
     }

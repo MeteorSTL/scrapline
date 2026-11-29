@@ -155,7 +155,10 @@
       if (free) return { part, targets: [] };
       if (G.hasEnds(part)) {
         const match = G.snapEnds([part], [...obstacles.flatMap(G.partEnds), ...G.groundTargets(getMission())]);
-        if (match.targets.length) return { part: { ...part, x: part.x + match.dx, y: part.y + match.dy }, targets: match.targets };
+        if (match.targets.length) {
+          const snapped = { ...part, x: part.x + match.dx, y: part.y + match.dy };
+          if (!placementIssue(snapped, obstacles)) return { part: snapped, targets: match.targets };
+        }
       }
       return { part: { ...part, ...G.gridPoint(point, snap) }, targets: [] };
     }
@@ -284,6 +287,20 @@
       return overlaps(next.parts.filter(part => moved.has(part.id)), [...mission.props, ...next.parts], mission.terrain, before.parts);
     }
 
+    function dragPlan(position, moving) {
+      const primary = drag.parts[0];
+      const poses = new Map(drag.parts.map(part => [part.id, {
+        x: part.x + position.x - primary.x, y: part.y + position.y - primary.y, angle: part.angle,
+      }]));
+      const mission = getMission();
+      const next = S.copy(drag.base);
+      applyPoses(next, drag.base, poses, mission.props);
+      let issue = '';
+      if (next.parts.some(part => moving.has(part.id) && !G.partInside(part, mission.buildZone))) issue = workAreaMessage;
+      else if (editOverlaps(next, poses, drag.base)) issue = overlapMessage;
+      return { next, issue, fits: !issue && fittingChanges(next, poses), primary: poses.get(primary.id) };
+    }
+
     function move(point, snap, radius, obstacles, free = false) {
       const part = partAt(point);
       hover = { point, partId: part?.id };
@@ -300,32 +317,31 @@
       const primary = drag.parts[0];
       const target = { x: primary.x + raw.x, y: primary.y + raw.y };
       const moving = new Set(drag.parts.map(item => item.id));
-      let position = G.gridPoint(target, snap && !free);
+      let plan;
       let targets = [];
       if (!free && drag.parts.some(G.hasEnds)) {
         const rawPoses = drag.parts.map(item => ({ ...item, x: item.x + raw.x, y: item.y + raw.y }));
         const external = parts().filter(item => !moving.has(item.id)).flatMap(G.partEnds);
         const match = G.snapEnds(rawPoses, [...external, ...G.groundTargets(getMission())]);
-        targets = match.targets;
-        if (targets.length) position = { x: target.x + match.dx, y: target.y + match.dy };
+        if (match.targets.length) {
+          const snapped = dragPlan({ x: target.x + match.dx, y: target.y + match.dy }, moving);
+          if (snapped.fits) {
+            plan = snapped;
+            targets = match.targets;
+          }
+        }
       }
-      const poses = new Map(drag.parts.map(part => [part.id, {
-        x: part.x + position.x - primary.x, y: part.y + position.y - primary.y, angle: part.angle,
-      }]));
-      const next = S.copy(drag.base);
-      applyPoses(next, drag.base, poses, getMission().props);
-      const outside = next.parts.some(item => moving.has(item.id) && !G.partInside(item, getMission().buildZone));
-      const issue = outside ? workAreaMessage : editOverlaps(next, poses, drag.base) ? overlapMessage : '';
-      if (issue) {
-        if (!ghost) tell(issue);
-        ghost = { ...primary, ...poses.get(primary.id), valid: false };
+      plan ??= dragPlan(G.gridPoint(target, snap && !free), moving);
+      if (plan.issue) {
+        if (!ghost) tell(plan.issue);
+        ghost = { ...primary, ...plan.primary, valid: false };
         return;
       }
       ghost = null;
-      if (!fittingChanges(next, poses)) return;
+      if (!plan.fits) return;
       if (!drag.changed) history.record(drag.base);
       drag.changed = true;
-      design = next;
+      design = plan.next;
       snapTargets = targets;
       changed();
     }
