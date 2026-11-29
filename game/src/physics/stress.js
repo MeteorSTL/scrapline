@@ -3,11 +3,17 @@
 
   const OVERLOAD_SECONDS = 0.15;
 
-  function jointStrength(data, bodyA, bodyB) {
-    if (Number.isFinite(data.strength) && data.strength > 0) return Math.max(1, data.strength);
-    const strengthA = S.catalog[bodyA.getUserData()?.type]?.strength ?? Infinity;
-    const strengthB = S.catalog[bodyB.getUserData()?.type]?.strength ?? Infinity;
-    return Math.min(strengthA, strengthB) * S.jointCatalog[data.type].strength;
+  function materialJointStrength(type, partA, partB) {
+    const strengthA = S.catalog[partA?.type]?.strength ?? Infinity;
+    const strengthB = S.catalog[partB?.type]?.strength ?? Infinity;
+    return Number((Math.min(strengthA, strengthB) * S.jointCatalog[type].strength).toFixed(2));
+  }
+
+  function jointStrength(data, bodyA, bodyB, allowReinforcement = true) {
+    const material = materialJointStrength(data.type, bodyA.getUserData(), bodyB.getUserData());
+    if (!Number.isFinite(data.strength) || data.strength <= 0) return material;
+    const custom = Math.max(1, data.strength);
+    return allowReinforcement ? custom : Math.min(custom, material);
   }
 
   function measureStress(entry, dt) {
@@ -24,5 +30,5 @@
     return { joint: data, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, load: entry.load };
   }
 
-  Object.assign(S, { jointStrength, measureStress });
+  Object.assign(S, { materialJointStrength, jointStrength, measureStress });
 }(globalThis.SCRAPLINE = globalThis.SCRAPLINE || {}));

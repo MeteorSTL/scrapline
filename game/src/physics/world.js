@@ -29,15 +29,18 @@
       return body;
     }
 
-    function addJoint(data) {
+    function addJoint(data, supplied = false) {
       if (joints.has(data.id)) return null;
+      if (!supplied && !S.groundAnchorInZone(data, mission.buildZone)) return null;
       const bodyA = data.a === 'ground' ? ground : bodies.get(data.a);
       const bodyB = data.b === 'ground' ? ground : bodies.get(data.b);
       if (!bodyA || !bodyB || bodyA === bodyB || (!bodyA.isDynamic() && !bodyB.isDynamic())) return null;
+      if (!supplied && S.directGroundTow(data, mission, bodyA.getUserData(), bodyB.getUserData())) return null;
       const constraint = S.buildConstraint(engine, data, bodyA, bodyB);
       if (!constraint) return null;
       const joint = world.createJoint(constraint);
-      const entry = { joint, data, load: 0, drive: null, overloadTime: 0, strength: S.jointStrength(data, bodyA, bodyB) };
+      const allowReinforcement = supplied || mission.sandbox === true || !mission.goals?.length;
+      const entry = { joint, data, load: 0, drive: null, overloadTime: 0, strength: S.jointStrength(data, bodyA, bodyB, allowReinforcement) };
       joints.set(data.id, entry);
       return entry;
     }
@@ -99,17 +102,24 @@
       emit('impact', { x: point.x, y: point.y, impulse: magnitude, material: S.catalog[part?.type]?.material ?? S.catalog[surface?.type]?.material ?? 'rock' });
     }
 
-    function impulsePulse(origin) {
-      const radius = 3.4;
+    function impulsePulse(source) {
+      const origin = source.getWorldCenter();
+      const radius = 4.1;
       for (const body of bodies.values()) {
-        if (!body.isDynamic()) continue;
-        const point = body.getWorldCenter();
-        const dx = point.x - origin.x;
-        const dy = point.y - origin.y;
+        if (body === source || !body.isDynamic()) continue;
+        const center = body.getWorldCenter();
+        const point = S.closestPartPoint(origin, body.getUserData(), { ...center, angle: body.getAngle() });
+        let dx = point.x - origin.x;
+        let dy = point.y - origin.y;
         const distance = Math.hypot(dx, dy);
-        if (distance < 0.05 || distance >= radius) continue;
-        const magnitude = 34 * (1 - distance / radius);
-        body.applyLinearImpulse(Vec2(magnitude * dx / distance, magnitude * dy / distance), point, true);
+        if (distance >= radius) continue;
+        if (distance < 1e-7) {
+          dx = center.x - origin.x;
+          dy = center.y - origin.y;
+          if (Math.hypot(dx, dy) < 1e-7) dy = 1;
+        }
+        const scale = 44 * (1 - distance / radius) / Math.hypot(dx, dy);
+        body.applyLinearImpulse(Vec2(scale * dx, scale * dy), Vec2(point.x, point.y), true);
       }
       emit('charge:fired', { x: origin.x, y: origin.y, radius });
     }
@@ -120,16 +130,19 @@
         const part = body.getUserData();
         const input = S.controlValue(controls, part);
         if (part.type === 'charge') {
-          const triggered = part.group ? input > 0 : controls.trigger;
+          const triggered = !part.group || input !== 0;
           if (triggered && !spentImpulsePacks.has(id)) {
             spentImpulsePacks.add(id);
-            impulsePulse(body.getWorldCenter());
+            impulsePulse(body);
           }
           continue;
         }
         if (part.type === 'balloon') {
-          const force = part.params?.lift ?? 24;
-          body.applyForceToCenter(Vec2(0, Math.max(1, Math.min(250, Number(force) || 24))), true);
+          const force = Math.max(1, Math.min(250, Number(part.params?.lift) || 24));
+          const fraction = Math.max(0, Math.min(1, (22 - body.getPosition().y) / 8));
+          // Bleed off upward momentum in the ceiling band so a light bag cannot coast far past it.
+          const airResistance = 8 * (1 - fraction) * Math.max(0, body.getLinearVelocity().y) * body.getMass();
+          body.applyForceToCenter(Vec2(0, force * fraction - airResistance), true);
           continue;
         }
         drive.set(id, input);
@@ -160,9 +173,15 @@
     }
 
     for (const part of [...(mission.props ?? []), ...(design.parts ?? [])]) addPart(part);
-    for (const joint of [...(mission.propJoints ?? []), ...(design.joints ?? [])]) addJoint(joint);
+    for (const joint of mission.propJoints ?? []) addJoint(joint, true);
+    for (const joint of design.joints ?? []) {
+      const supplied = mission.starter?.joints.some(original => original.id === joint.id && original.type === joint.type &&
+        original.a === joint.a && original.b === joint.b && original.strength === joint.strength);
+      addJoint(joint, supplied);
+    }
     world.on('post-solve', readImpact);
-    return { world, bodies, joints, broken, drive, step, setGravity, addPart, removePart, addJoint, removeJoint, startDrag, moveDrag, endDrag };
+    return { world, bodies, joints, broken, drive, step, setGravity, addPart, removePart, addJoint,
+      removeJoint, startDrag, moveDrag, endDrag, isSpent: id => spentImpulsePacks.has(id) };
   }
 
   S.createPhysics = createPhysics;

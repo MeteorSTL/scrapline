@@ -148,7 +148,7 @@
     return [[-w, h], [w, h], [w, -h], [-w, -h]].map(([x, y]) => project(shape.x + x * c - y * s, shape.y + x * s + y * c));
   }
 
-  function drawTerrain(ctx, view, terrain, theme, project) {
+  function drawTerrain(ctx, view, terrain, theme, project, selected) {
     const colors = palette(theme);
     for (let index = 0; index < terrain.length; index++) {
       const shape = terrain[index];
@@ -219,6 +219,12 @@
         ctx.beginPath();
         ctx.moveTo(a.x, a.y + 4);
         ctx.lineTo(b.x, b.y + 4);
+        ctx.stroke();
+      }
+      if (shape === selected) {
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#ffcf80';
+        path(ctx, points);
         ctx.stroke();
       }
     }

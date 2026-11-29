@@ -239,11 +239,16 @@
     ctx.fillRect(-w * .16, h * .28, w * .32, h * .13);
   }
 
-  function drawCharge(ctx, w, h) {
-    shell(ctx, w, h, ['#d09676', '#966152', '#553f39']);
+  function drawCharge(ctx, w, h, spent) {
+    shell(ctx, w, h, spent ? ['#727275', '#3d3e42', '#22272c'] : ['#d09676', '#966152', '#553f39']);
     if (w < 10 || h < 10) return;
-    stripes(ctx, -w * .41, -h * .19, w * .82, h * .38, ['#dea253', '#483239']);
-    circle(ctx, 0, 0, Math.min(4, h * .16), '#e88361', '#452b2a');
+    stripes(ctx, -w * .41, -h * .19, w * .82, h * .38, spent ? ['#6e685c', '#2d3032'] : ['#dea253', '#483239']);
+    circle(ctx, 0, 0, Math.min(4, h * .16), spent ? '#1d2325' : '#e88361', '#452b2a');
+    if (spent) {
+      const size = Math.min(w, h) * .2;
+      segment(ctx, '#aaa093', 1.5, -size, -size, size, size);
+      segment(ctx, '#aaa093', 1.5, size, -size, -size, size);
+    }
     bolt(ctx, -w * .27, -h * .31, 1.6);
     bolt(ctx, w * .27, -h * .31, 1.6);
   }
@@ -254,7 +259,7 @@
     else if (part.type === 'weight') drawWeight(ctx, w, h);
     else if (part.type === 'thruster') drawThruster(ctx, w, h, options.power ?? 0, options.time ?? 0);
     else if (part.type === 'balloon') drawBalloon(ctx, w, h);
-    else if (part.type === 'charge') drawCharge(ctx, w, h);
+    else if (part.type === 'charge') drawCharge(ctx, w, h, options.spent);
     else drawBeam(ctx, w, h, part.type);
   }
 
@@ -269,7 +274,7 @@
       spriteScale = scale;
     }
 
-    const tag = part.type === 'crate' ? part.tag : '';
+    const tag = part.type === 'crate' ? part.tag : part.type === 'charge' && options.spent ? 'spent' : '';
     const key = `${part.type}:${tag}:${w}:${h}`;
     let sprite = spriteCache.get(key);
     if (!sprite) {

@@ -163,8 +163,9 @@
       }
       if (!game.mission.sandbox) return;
       if (livePlacement()) {
-        if (!S.geometry.inside(point, game.mission.buildZone) || game.physics.bodies.size >= 180) return notify('Spawn inside the work area with fewer than 180 parts.');
-        const part = { ...editor.makePart(point, prefs.grid), id: 'live-' + ++liveId };
+        const part = editor.makePart(point, prefs.grid);
+        if (!S.geometry.partInside(part, game.mission.buildZone) || game.physics.bodies.size >= 180) return notify('Keep the entire part inside the work area with fewer than 180 parts.');
+        part.id = 'live-' + ++liveId;
         game.physics.addPart(part);
         editor.resetPlacement();
         S.emit('part:placed', { part });
@@ -210,7 +211,7 @@
       view: camera.view, mission: game.scene, design: editor.design, physics: game.physics,
       selection: building ? editor.selection : null, hover: building ? editor.hover : null,
       ghost: building || livePlacement() ? editor.ghost : null, jointDraft: building ? editor.jointDraft : null,
-      selectedJoint: building ? editor.selectedJoint : null, tool: editor.tool,
+      selectedJoint: building ? editor.selectedJoint : null, selectedTerrain: building ? editor.selectedTerrain : null, tool: editor.tool,
       stress, time, mode: game.mode, controls, grid: prefs.grid, showMass: building && stress,
       poses: game.interpolate(alpha), goalProgress: game.judge?.result ? null : game.judge?.progress,
     });

@@ -1,9 +1,29 @@
 (function (S) {
   'use strict';
 
+  const reachJoints = new Set(['spring', 'rope', 'piston']);
+
   function controlValue(controls, data) {
     const input = data.params?.autorun === true ? 1 : Number(controls[data.group]) || 0;
     return Math.max(-1, Math.min(1, input)) * (data.invert ? -1 : 1);
+  }
+
+  function groundAnchor(joint) {
+    if (joint.a === 'ground') return { x: joint.ax, y: joint.ay };
+    if (joint.b === 'ground') return { x: joint.bx, y: joint.by };
+    return null;
+  }
+
+  function groundAnchorInZone(joint, zone) {
+    const anchor = groundAnchor(joint);
+    return !anchor || !zone || anchor.x >= zone.x && anchor.x <= zone.x + zone.w
+      && anchor.y >= zone.y && anchor.y <= zone.y + zone.h;
+  }
+
+  function directGroundTow(joint, mission, partA, partB) {
+    const tag = (joint.a === 'ground' ? partB : partA)?.tag;
+    return !mission.sandbox && Boolean(tag) && reachJoints.has(joint.type) && Boolean(groundAnchor(joint)) &&
+      mission.goals?.some(goal => goal.kind !== 'demolish' && (goal.tag === tag || goal.cargoTag === tag));
   }
 
   function buildConstraint(engine, data, bodyA, bodyB) {
@@ -59,5 +79,5 @@
     joint.setMotorSpeed(S.jointParam(data, 'speed') * drive);
   }
 
-  Object.assign(S, { controlValue, buildConstraint, driveConstraint });
+  Object.assign(S, { controlValue, groundAnchor, groundAnchorInZone, directGroundTow, buildConstraint, driveConstraint });
 }(globalThis.SCRAPLINE = globalThis.SCRAPLINE || {}));

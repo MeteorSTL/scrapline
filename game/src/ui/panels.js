@@ -20,8 +20,13 @@
     control.value = value;
     control.addEventListener('change', () => {
       const next = control.valueAsNumber;
-      if (Number.isFinite(next)) callback(Math.max(spec.min, Math.min(spec.max, next)));
-      else control.value = value;
+      if (!Number.isFinite(next)) {
+        control.value = value;
+        return;
+      }
+      const clamped = Math.max(spec.min, Math.min(spec.max, next));
+      control.value = clamped;
+      if (callback(clamped, next) === false) control.value = value;
     });
     return control;
   }
@@ -29,7 +34,7 @@
   function controlGroup(item, editor) {
     const select = element('select');
     for (const [group, label] of keyGroups) {
-      const option = element('option', label);
+      const option = element('option', !group && item.type === 'charge' ? 'Auto (on deploy)' : label);
       option.value = group;
       select.append(option);
     }
@@ -39,7 +44,9 @@
     invert.type = 'checkbox';
     invert.checked = item.invert;
     invert.addEventListener('change', () => editor.edit('invert', invert.checked));
-    return [field('Control group', select), field('Invert input', invert)];
+    const fields = [field('Control group', select)];
+    if (item.type !== 'charge') fields.push(field('Invert input', invert));
+    return fields;
   }
 
   function parameterValue(item, key, spec) {
@@ -57,6 +64,14 @@
     const item = editor.selectedItem;
     panel.hidden = mode !== 'build' || !item;
     if (panel.hidden) return;
+    if (editor.selectedTerrain) {
+      const heading = element('p');
+      heading.append(element('strong', 'Terrain block'));
+      const actions = element('div', '', 'inspection-actions');
+      actions.append(button('Remove', editor.remove));
+      root.replaceChildren(heading, element('p', `${item.w} × ${item.h} m · Fixed terrain`), actions);
+      return;
+    }
     const joint = Boolean(editor.selectedJoint);
     const spec = joint ? S.jointCatalog[item.type] : S.partSpec(item);
     const heading = element('p');
@@ -76,8 +91,10 @@
     }
     if (active.has(item.type)) root.append(...controlGroup(item, editor));
     if (joint) {
-      const threshold = numeric(item.strength ?? '', { min: 1, max: 10000, step: 1 }, value => editor.edit('strength', value));
+      const max = editor.loadLimit(item);
+      const threshold = numeric(item.strength ?? '', { min: 1, max, step: 'any' }, (_clamped, raw) => editor.edit('strength', raw));
       threshold.placeholder = 'Auto';
+      threshold.title = `Maximum adjustable load limit: ${Number(max.toFixed(2))} N.`;
       root.append(field('Load limit / N', threshold));
       root.append(button('Use material limit', () => editor.edit('strength', null), 'text-button'));
     }

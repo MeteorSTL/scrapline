@@ -347,7 +347,7 @@
       if (!mission) return;
       const building = frame.mode === 'build';
       if (building && grid) S.drawBuildGrid(ctx, view, mission.buildZone, project);
-      S.drawTerrain(ctx, view, mission.terrain || [], mission.theme, project);
+      S.drawTerrain(ctx, view, mission.terrain || [], mission.theme, project, frame.selectedTerrain);
       S.art?.drawGroundProps?.(ctx, view, mission.theme, mission.terrain || [], time, mission, design);
       if (building && mission.buildZone && !mission.sandbox && !mission.isSandbox) {
         S.drawZone(ctx, mission.buildZone, mission.buildZone.label || 'FABRICATION AREA', project, view, 'build');
@@ -383,6 +383,7 @@
         const power = (frame.running ?? frame.mode === 'simulate') ? physics?.drive?.get(id) || 0 : 0;
         S.drawPart(ctx, part, pose, view.zoom, p.x, p.y, {
           selected: selectionMatch, hovered: hover?.partId === id, power, time, spec, cacheScale,
+          spent: part.type === 'charge' && physics?.isSpent?.(id),
         });
         if (part.tag === 'cargo') cargo.push({ p, part, pose });
       }

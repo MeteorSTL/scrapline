@@ -73,5 +73,23 @@
     return bounded(joint.params?.[key], jointParameters[joint.type][key], fallback);
   }
 
-  Object.assign(S, { catalog, jointCatalog, partParameters, jointParameters, partSpec, jointParam });
+  function closestPartPoint(point, part, pose = part) {
+    const { w, h, r } = partSpec(part);
+    const dx = point.x - pose.x;
+    const dy = point.y - pose.y;
+    if (r) {
+      const distance = Math.hypot(dx, dy);
+      return distance <= r ? point : { x: pose.x + dx * r / distance, y: pose.y + dy * r / distance };
+    }
+    const sin = Math.sin(pose.angle || 0);
+    const cos = Math.cos(pose.angle || 0);
+    const x = dx * cos + dy * sin;
+    const y = -dx * sin + dy * cos;
+    if (Math.abs(x) <= w / 2 && Math.abs(y) <= h / 2) return point;
+    const u = Math.max(-w / 2, Math.min(w / 2, x));
+    const v = Math.max(-h / 2, Math.min(h / 2, y));
+    return { x: pose.x + u * cos - v * sin, y: pose.y + u * sin + v * cos };
+  }
+
+  Object.assign(S, { catalog, jointCatalog, partParameters, jointParameters, partSpec, jointParam, closestPartPoint });
 }(globalThis.SCRAPLINE = globalThis.SCRAPLINE || {}));
